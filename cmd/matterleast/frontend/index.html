@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <title>MatterLeast</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="messages.css">
+  <link rel="stylesheet" href="media.css">
+  <link rel="stylesheet" href="image-editor.css">
+  <link rel="stylesheet" href="attachments.css">
+  <link rel="stylesheet" href="appearance.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <section id="welcome" class="welcome" aria-labelledby="welcome-title">
+    <form id="login" class="login">
+      <div class="brand-mark large" aria-hidden="true"><i data-icon="chat"></i></div>
+      <h1 id="welcome-title">MatterLeast</h1>
+      <p class="login-intro">Войдите на свой сервер Mattermost</p>
+      <label for="server">Адрес сервера</label>
+      <input id="server" name="server" type="url" required placeholder="https://mattermost.example.org" autocomplete="url" spellcheck="false">
+      <div id="password-fields" class="login-fields">
+        <label for="login-id">Логин или почта</label>
+        <input id="login-id" name="login" autocomplete="username" required>
+        <label for="password">Пароль</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+        <details>
+          <summary>Двухфакторная аутентификация</summary>
+          <label for="code">Код подтверждения</label>
+          <input id="code" name="code" inputmode="numeric" autocomplete="one-time-code">
+        </details>
+      </div>
+      <div id="token-fields" class="login-fields" hidden>
+        <label for="token">Токен доступа</label>
+        <input id="token" name="token" type="password" autocomplete="off" disabled required>
+      </div>
+      <p id="login-note" class="notice" role="status"></p>
+      <button id="login-submit" class="primary" type="submit" disabled>Войти</button>
+      <button id="login-mode" class="link-button" type="button">Войти с токеном</button>
+    </form>
+  </section>
+
+  <div id="workspace" class="workspace" hidden>
+    <a class="skip" href="#chat-title">К переписке</a>
+    <aside class="sidebar" aria-labelledby="sidebar-title">
+      <div class="brand"><div class="brand-mark" aria-hidden="true"><i data-icon="chat"></i></div><strong>MatterLeast</strong></div>
+      <div class="sidebar-tools">
+        <div class="sidebar-heading">
+          <h1 id="sidebar-title">Чаты</h1>
+          <button id="new-chat" class="icon-button new-chat" aria-label="Начать личный чат" title="Начать личный чат"><i data-icon="compose"></i></button>
+        </div>
+        <label class="search"><i data-icon="search"></i><span class="sr-only">Поиск по чатам</span>
+          <input id="filter" type="search" placeholder="Поиск по чатам" autocomplete="off" spellcheck="false">
+          <kbd>Ctrl K</kbd>
+        </label>
+        <div class="filters" role="group" aria-label="Разделы переписки">
+          <button data-filter="direct" aria-pressed="true">Чаты<span class="count" aria-hidden="true" hidden></span></button>
+          <button data-filter="channels" aria-pressed="false">Каналы<span class="count" aria-hidden="true" hidden></span></button>
+          <button data-filter="unread" aria-pressed="false">Непрочитанные<span class="count" aria-hidden="true" hidden></span></button>
+        </div>
+      </div>
+      <nav id="chat-list" class="chat-list" aria-label="Список чатов" aria-busy="true"></nav>
+      <footer class="identity">
+        <span id="identity-avatar"></span>
+        <div class="identity-text"><strong id="identity-name"></strong><small id="identity-state"></small></div>
+        <button id="settings-button" class="icon-button" aria-label="Открыть настройки" title="Настройки"><i data-icon="settings"></i></button>
+      </footer>
+    </aside>
+
+    <main class="chat" aria-labelledby="chat-title">
+      <header class="chat-header">
+        <button id="back" class="icon-button back" aria-label="К списку чатов"><i data-icon="back"></i></button>
+        <span id="chat-avatar"></span>
+        <div class="chat-heading"><h2 id="chat-title" tabindex="-1">Переписка</h2><p><span id="chat-subtitle"></span><span id="chat-presence" hidden></span></p></div>
+        <button id="search-chat-button" class="icon-button" aria-label="Поиск сообщений в чате" title="Поиск сообщений (Ctrl+F)" aria-controls="drawer" aria-expanded="false" hidden><i data-icon="search"></i></button>
+        <button id="pins-button" class="icon-button" aria-label="Закреплённые сообщения" title="Закреплённые сообщения" hidden><i data-icon="pin"></i></button>
+      </header>
+      <div class="conversation">
+        <div class="conversation-main">
+          <div id="timeline" class="timeline" tabindex="0" aria-label="История сообщений">
+            <div class="empty"><i data-icon="chat"></i><h2>Выберите чат</h2><p>Откройте переписку из списка слева</p></div>
+          </div>
+          <button id="latest" class="latest icon-button" aria-label="К последним сообщениям" title="К последним сообщениям" hidden><i data-icon="down"></i></button>
+          <form id="composer" class="composer" hidden>
+            <input id="attachment-picker" type="file" multiple hidden>
+            <div class="attachments" hidden></div>
+            <div class="format-tools" id="draft-format" hidden></div>
+            <div class="compose-row">
+              <button id="attach" class="icon-button" type="button" aria-label="Добавить вложение" title="Добавить вложение"><i data-icon="attach"></i></button>
+              <button class="format-toggle icon-button" type="button" aria-label="Форматирование" title="Форматирование" aria-expanded="false" aria-controls="draft-format"><i data-icon="format"></i></button>
+              <label class="sr-only" for="draft">Сообщение</label>
+              <textarea id="draft" rows="1" placeholder="Сообщение" maxlength="16383"></textarea>
+              <button class="media icon-button" type="button" aria-label="Эмодзи, GIF и стикеры" aria-controls="media-picker" aria-expanded="false" title="Эмодзи, GIF и стикеры"><i data-icon="smile"></i></button>
+              <button class="send icon-button" type="submit" aria-label="Отправить сообщение" title="Отправить сообщение"><i data-icon="send"></i></button>
+            </div>
+          </form>
+        </div>
+        <section id="drawer" class="drawer" aria-labelledby="drawer-title" hidden>
+          <header><h2 id="drawer-title">Ветка</h2><button id="close-drawer" class="icon-button" aria-label="Закрыть панель"><i data-icon="close"></i></button></header>
+          <div id="drawer-posts" class="timeline" tabindex="0" aria-label="Сообщения в панели"></div>
+          <div id="chat-search" class="chat-search" hidden>
+            <form id="chat-search-form">
+              <label class="search"><i data-icon="search"></i><span class="sr-only">Искать сообщения в чате</span>
+                <input id="chat-search-query" type="search" placeholder="Поиск в переписке" maxlength="256" required autocomplete="off">
+              </label>
+              <button type="submit" class="primary">Найти</button>
+            </form>
+            <p id="chat-search-status" class="notice" role="status"></p>
+            <div id="chat-search-results" class="chat-search-results" aria-label="Результаты поиска"></div>
+          </div>
+          <form id="reply" class="composer" hidden>
+            <div class="attachments" hidden></div>
+            <div class="format-tools" id="reply-draft-format" hidden></div>
+            <div class="compose-row">
+              <button class="format-toggle icon-button" type="button" aria-label="Форматирование" title="Форматирование" aria-expanded="false" aria-controls="reply-draft-format"><i data-icon="format"></i></button>
+              <label class="sr-only" for="reply-draft">Ответ в ветке</label>
+              <textarea id="reply-draft" rows="1" placeholder="Ответить в ветке" maxlength="16383"></textarea>
+              <button class="media icon-button" type="button" aria-label="Эмодзи, GIF и стикеры" aria-controls="media-picker" aria-expanded="false" title="Эмодзи, GIF и стикеры"><i data-icon="smile"></i></button>
+              <button class="send icon-button" type="submit" aria-label="Отправить ответ"><i data-icon="send"></i></button>
+            </div>
+          </form>
+        </section>
+        <aside id="media-picker" class="media-panel" aria-labelledby="media-title" inert>
+          <div class="media-panel-inner">
+            <header class="media-header">
+              <h2 id="media-title">Эмодзи и медиа</h2>
+              <button id="close-media" class="icon-button" aria-label="Закрыть панель эмодзи"><i data-icon="close"></i></button>
+            </header>
+            <div class="media-filters" role="group" aria-label="Тип медиа">
+              <button type="button" data-media="emoji" aria-pressed="true">Эмодзи</button>
+              <button type="button" data-media="custom" aria-pressed="false" aria-label="Серверные эмодзи">Серверные</button>
+              <button type="button" data-media="gif" aria-pressed="false">GIF</button>
+              <button type="button" data-media="sticker" aria-pressed="false">Стикеры</button>
+            </div>
+            <form id="media-search-form" class="media-search">
+              <label class="search"><i data-icon="search"></i><span class="sr-only">Поиск медиа</span>
+                <input id="media-search" type="search" placeholder="Поиск по названию" maxlength="100" autocomplete="off">
+              </label>
+            </form>
+            <p class="media-status" id="media-status" role="status"></p>
+            <div id="media-scroll" class="media-scroll">
+              <div class="media-items" id="media-items"></div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+  <output id="notice" class="toast" role="status" hidden></output>
+
+  <dialog id="image-viewer" class="image-dialog" aria-labelledby="viewer-title">
+    <header>
+      <h2 id="viewer-title">Изображение</h2>
+      <button class="icon-button" data-close aria-label="Закрыть изображение" autofocus><i data-icon="close"></i></button>
+    </header>
+    <div class="dialog-body">
+      <div id="viewer-preview" class="viewer-preview"></div>
+      <p class="notice" id="viewer-status" role="status"></p>
+      <div id="viewer-actions" class="image-actions"></div>
+    </div>
+  </dialog>
+
+  <dialog id="image-editor" class="image-editor" aria-labelledby="editor-title">
+    <h2 id="editor-title" class="sr-only">Редактирование изображения</h2>
+    <p id="editor-help" class="sr-only">Стрелки перемещают рамку. Shift со стрелками меняет её размер.</p>
+    <div id="editor-stage" class="editor-stage">
+      <canvas id="editor-canvas" tabindex="0" aria-label="Область обрезки" aria-describedby="editor-help" hidden></canvas>
+    </div>
+    <p id="editor-status" class="editor-status" role="status"></p>
+    <footer class="editor-toolbar">
+      <button type="button" class="editor-text-button editor-cancel" data-close autofocus>Отмена</button>
+      <div id="editor-controls" class="editor-tools" role="group" aria-label="Инструменты редактирования" hidden>
+        <button type="button" id="editor-crop" class="icon-button" data-editor-tool="crop" aria-label="Обрезать" title="Обрезать" aria-pressed="true"><i data-icon="crop"></i></button>
+        <button type="button" id="editor-rotate" class="icon-button" aria-label="Повернуть вправо" title="Повернуть вправо"><i data-icon="rotate"></i></button>
+        <button type="button" id="editor-flip" class="icon-button" aria-label="Отразить по горизонтали" title="Отразить по горизонтали"><i data-icon="flip"></i></button>
+        <button type="button" id="editor-draw" class="icon-button" data-editor-tool="pencil" aria-label="Карандаш" title="Карандаш" aria-pressed="false"><i data-icon="edit"></i></button>
+        <button type="button" id="editor-arrow" class="icon-button" data-editor-tool="arrow" aria-label="Стрелка" title="Стрелка" aria-pressed="false"><i data-icon="arrow"></i></button>
+        <button type="button" id="editor-square" class="icon-button" data-editor-tool="square" aria-label="Квадрат" title="Квадрат" aria-pressed="false"><i data-icon="square"></i></button>
+        <button type="button" id="editor-circle" class="icon-button" data-editor-tool="circle" aria-label="Круг" title="Круг" aria-pressed="false"><i data-icon="circle"></i></button>
+        <button type="button" id="editor-line" class="icon-button" data-editor-tool="line" aria-label="Линия" title="Линия" aria-pressed="false"><i data-icon="line"></i></button>
+        <button type="button" id="editor-undo" class="icon-button" aria-label="Отменить действие" title="Отменить действие" disabled><i data-icon="undo"></i></button>
+      </div>
+      <button type="button" id="editor-apply" class="editor-text-button editor-apply" disabled>Готово</button>
+      <div id="editor-palette" class="editor-palette" role="group" aria-label="Цвет рисования" hidden>
+        <button type="button" class="editor-swatch" data-editor-color="#f4f4f4" aria-label="Белый" title="Белый" aria-pressed="false"></button>
+        <button type="button" class="editor-swatch" data-editor-color="#171717" aria-label="Чёрный" title="Чёрный" aria-pressed="false"></button>
+        <button type="button" class="editor-swatch" data-editor-color="#dc665b" aria-label="Красный" title="Красный" aria-pressed="true"></button>
+        <button type="button" class="editor-swatch" data-editor-color="#f6c344" aria-label="Жёлтый" title="Жёлтый" aria-pressed="false"></button>
+        <button type="button" class="editor-swatch" data-editor-color="#68c773" aria-label="Зелёный" title="Зелёный" aria-pressed="false"></button>
+        <button type="button" class="editor-swatch" data-editor-color="#62aaf5" aria-label="Синий" title="Синий" aria-pressed="false"></button>
+        <label class="editor-color-wheel">
+          <input type="color" id="editor-color" aria-label="Выбрать цвет RGB" title="Выбрать цвет RGB" value="#dc665b">
+        </label>
+      </div>
+    </footer>
+  </dialog>
+
+  <dialog id="people" aria-labelledby="people-title">
+    <header><h2 id="people-title">Новый чат</h2><button class="icon-button" data-close aria-label="Закрыть поиск"><i data-icon="close"></i></button></header>
+    <form id="person-search" class="dialog-body">
+      <label for="person">Имя или логин</label>
+      <div class="form-row"><input id="person" required maxlength="128" autocomplete="off" autofocus><button class="primary">Найти</button></div>
+      <div id="people-result" class="people-result"></div>
+    </form>
+  </dialog>
+
+  <dialog id="settings" aria-labelledby="settings-title">
+    <header><h2 id="settings-title">Настройки</h2><button class="icon-button" data-close aria-label="Закрыть настройки"><i data-icon="close"></i></button></header>
+    <form id="appearance" aria-labelledby="appearance-title">
+      <div class="appearance-heading">
+        <h3 id="appearance-title">Оформление</h3>
+        <button type="button" class="link-button" id="reset-appearance">Сбросить</button>
+      </div>
+      <fieldset class="theme-options">
+        <legend class="sr-only">Тема</legend>
+        <label><input type="radio" name="theme" value="dark"><span>Тёмная</span></label>
+        <label><input type="radio" name="theme" value="light"><span>Светлая</span></label>
+        <label><input type="radio" name="theme" value="system"><span>Системная</span></label>
+      </fieldset>
+      <fieldset class="accent-options">
+        <legend>Цвет акцента</legend>
+        <input type="radio" name="accent" value="blue" aria-label="Синий" title="Синий">
+        <input type="radio" name="accent" value="teal" aria-label="Бирюзовый" title="Бирюзовый">
+        <input type="radio" name="accent" value="violet" aria-label="Фиолетовый" title="Фиолетовый">
+        <input type="radio" name="accent" value="orange" aria-label="Оранжевый" title="Оранжевый">
+      </fieldset>
+      <label for="message-size">Размер текста сообщений <output for="message-size" id="size-label"></output></label>
+      <input id="message-size" name="size" type="range" min="13" max="21" step="1">
+      <label class="compact-option"><input id="compact-chats" name="compact" type="checkbox">Компактный список чатов</label>
+      <p class="notice error" id="appearance-note" role="status"></p>
+    </form>
+    <div class="dialog-body">
+      <p id="settings-server" class="muted"></p>
+      <button id="register" class="secondary">Открывать ссылки Mattermost в приложении</button>
+      <button id="logout" class="secondary">Выйти из аккаунта</button>
+    </div>
+  </dialog>
+
+  <dialog id="attachment-dialog" class="attachment-dialog" aria-labelledby="attachment-title">
+    <header><h2 id="attachment-title"></h2><button type="button" class="icon-button" id="attachment-close" aria-label="Закрыть"><i data-icon="close"></i></button></header>
+    <form id="attachment-form" class="dialog-body">
+      <div id="attachment-gallery" class="attachment-gallery" aria-label="Вложения" role="group" hidden></div>
+      <div class="attachment-field">
+        <label id="attachment-label" for="attachment-text">Подпись</label>
+        <div class="format-tools" id="attachment-text-format"></div>
+        <textarea id="attachment-text" rows="2" maxlength="16383" autofocus></textarea>
+      </div>
+      <input id="attachment-add-files" type="file" multiple hidden>
+      <p id="attachment-note" class="notice" role="status" hidden></p>
+      <footer class="attachment-footer">
+        <button id="attachment-add" type="button" class="secondary"><i data-icon="attach"></i>Добавить файлы</button>
+        <button id="attachment-cancel" type="button" class="secondary">Отмена</button>
+        <button id="attachment-submit" class="primary">Отправить</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog id="post-dialog" aria-labelledby="post-dialog-title">
+    <header><h2 id="post-dialog-title">Удалить сообщение?</h2><button class="icon-button" data-close aria-label="Закрыть"><i data-icon="close"></i></button></header>
+    <form id="post-form" class="dialog-body">
+      <p id="post-dialog-note" class="notice" role="status"></p>
+      <div class="form-row"><button type="button" class="secondary" data-close>Отмена</button><button id="post-submit" class="primary">Удалить</button></div>
+    </form>
+  </dialog>
+</body>
+</html>

@@ -1,0 +1,99 @@
+name: Wails desktop
+
+on:
+  pull_request:
+    paths: ['cmd/matterleast/**', 'internal/**', 'go.mod', 'go.sum', 'resources/matterleast.ico', 'scripts/build-wails-windows.ps1', '.github/workflows/wails-desktop.yml']
+  push:
+    branches: [master]
+    paths: ['cmd/matterleast/**', 'internal/**', 'go.mod', 'go.sum', 'resources/matterleast.ico', 'scripts/build-wails-windows.ps1', '.github/workflows/wails-desktop.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  desktop:
+    name: ${{ matrix.artifact }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-2025
+            platform: windows/amd64
+            artifact: matterleast-windows-amd64
+          - runner: windows-2025
+            platform: windows/arm64
+            artifact: matterleast-windows-arm64
+          - runner: ubuntu-24.04
+            platform: linux/amd64
+            artifact: matterleast-linux-amd64
+          - runner: ubuntu-24.04-arm
+            platform: linux/arm64
+            artifact: matterleast-linux-arm64
+          - runner: macos-15
+            platform: darwin/universal
+            artifact: matterleast-macos-universal
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - name: Install Linux WebView build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libgtk-3-dev libwebkit2gtk-4.1-dev
+      - name: Install the matching Wails CLI
+        shell: bash
+        run: |
+          version="$(go list -m -f '{{.Version}}' github.com/wailsapp/wails/v2)"
+          go install "github.com/wailsapp/wails/v2/cmd/wails@${version}"
+      - name: Run Go tests
+        shell: bash
+        run: |
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            go test -tags webkit2_41 ./...
+          else
+            go test ./...
+          fi
+      - name: Install Windows installer compiler
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          choco install nsis --yes --no-progress
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Add-Content $env:GITHUB_PATH "${env:ProgramFiles(x86)}\NSIS\Bin"
+      - name: Build per-user Windows installer
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $architecture = ('${{ matrix.platform }}' -split '/')[1]
+          ./scripts/build-wails-windows.ps1 -Architecture $architecture
+      - name: Build Linux executable
+        if: runner.os == 'Linux'
+        working-directory: cmd/matterleast
+        run: wails build -s -skipbindings -tags webkit2_41 -platform '${{ matrix.platform }}'
+      - name: Build macOS application
+        if: runner.os == 'macOS'
+        working-directory: cmd/matterleast
+        run: |
+          wails build -s -skipbindings -platform '${{ matrix.platform }}'
+          app="../../build/wails/bin/MatterLeast.app"
+          /usr/libexec/PlistBuddy -c 'Print CFBundleURLTypes:0:CFBundleURLSchemes:0' "$app/Contents/Info.plist" | grep -Fx mattermost
+          lipo -verify_arch arm64 x86_64 "$app/Contents/MacOS/MatterLeast"
+      - name: Archive distribution
+        shell: bash
+        run: |
+          mkdir -p build/distribution
+          case "$RUNNER_OS" in
+            Windows) cp build/wails/bin/*-installer.exe build/distribution/ ;;
+            Linux) tar -C build/wails/bin -czf "build/distribution/${{ matrix.artifact }}.tar.gz" MatterLeast ;;
+            macOS) ditto -c -k --keepParent build/wails/bin/MatterLeast.app build/distribution/MatterLeast.zip ;;
+          esac
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: build/distribution/
+          if-no-files-found: error

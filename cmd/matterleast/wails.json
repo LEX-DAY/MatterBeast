@@ -1,0 +1,19 @@
+{
+  "$schema": "https://wails.io/schemas/config.v2.json",
+  "name": "MatterLeast",
+  "outputfilename": "MatterLeast",
+  "build:dir": "../../build/wails",
+  "wailsjsdir": "../../build/wails",
+  "info": {
+    "companyName": "MatterLeast",
+    "productName": "MatterLeast",
+    "productVersion": "0.1.0",
+    "protocols": [
+      {
+        "scheme": "mattermost",
+        "description": "Mattermost URL",
+        "role": "Viewer"
+      }
+    ]
+  }
+}

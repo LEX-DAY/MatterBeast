@@ -1,0 +1,58 @@
+.attachment-dialog {
+  inline-size: min(34rem, calc(100vw - 2rem));
+  max-block-size: calc(100dvh - 2rem);
+}
+.attachment-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: .5rem;
+  overflow: auto;
+  max-block-size: 51dvh;
+  padding: .2rem;
+}
+.preview-tile {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-inline-size: 0;
+  min-block-size: 7rem;
+  border-radius: .55rem;
+  background: var(--canvas);
+  isolation: isolate;
+}
+.preview-tile img {
+  display: block;
+  inline-size: 100%;
+  block-size: clamp(8rem, 27dvh, 15rem);
+  object-fit: contain;
+  border-radius: inherit;
+}
+.attachment-gallery > .preview-tile:only-child img { block-size: clamp(9rem, 42dvh, 24rem); }
+.preview-tile .attachment-action, .preview-edit {
+  position: absolute;
+  color: #fff;
+  background: #10161de8;
+}
+.preview-tile .attachment-action { inset-block-start: .4rem; inset-inline-end: .4rem; }
+.preview-edit {
+  inset-block-end: .45rem;
+  inset-inline-start: .45rem;
+  display: flex;
+  align-items: center;
+  gap: .32rem;
+  padding: .4rem .55rem;
+  border-radius: .35rem;
+  font-size: .82rem;
+}
+.preview-edit svg, .attachment-footer svg { inline-size: 1rem; block-size: 1rem; }
+@media (hover: hover) {
+  .preview-edit { opacity: 0; }
+  .preview-tile:hover .preview-edit, .preview-tile:focus-within .preview-edit { opacity: 1; }
+}
+.attachments .preview-tile { inline-size: 8.5rem; }
+.attachments .preview-tile img { block-size: 7rem; }
+.composer .attachments { max-block-size: min(28dvh, 12rem); overflow: auto; }
+.attachment-field { display: grid; gap: .35rem; }
+.attachment-field textarea { resize: vertical; min-block-size: 3.75rem; }
+.attachment-footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .45rem; }
+.attachment-footer #attachment-add { display: flex; align-items: center; gap: .35rem; margin-inline-end: auto; }

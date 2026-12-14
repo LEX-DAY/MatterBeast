@@ -1,0 +1,92 @@
+:root[data-accent="teal"] { --accent-hue: 176; }
+:root[data-accent="violet"] { --accent-hue: 302; }
+:root[data-accent="orange"] { --accent-hue: 52; }
+:root[data-theme="light"] {
+  color-scheme: light;
+  --canvas: oklch(.946 .009 248);
+  --panel: oklch(.994 .002 248);
+  --surface: oklch(.966 .006 248);
+  --raised: oklch(.924 .009 248);
+  --border: oklch(.85 .013 248);
+  --text: oklch(.246 .024 248);
+  --muted: oklch(.46 .027 248);
+  --accent: oklch(.425 .119 var(--accent-hue));
+  --accent-text: white;
+  --focus: var(--accent);
+  --active: oklch(.883 .056 var(--accent-hue));
+  --outgoing: oklch(.907 .047 var(--accent-hue));
+  --error: oklch(.48 .176 26);
+}
+:root[data-theme="light"] .avatar { --avatar-bg: oklch(.868 .073 var(--hue, 235)); }
+:root[data-theme="light"] .post:not(.own) .bubble { background: var(--panel); }
+:root[data-theme="light"] .content blockquote { background: oklch(0 0 0 / .05); }
+:root[data-compact] .chat-row { min-block-size: 3.42rem; padding-block: .28rem; gap: .55rem; }
+:root[data-compact] .chat-row .avatar { inline-size: 2.35rem; block-size: 2.35rem; font-size: .88rem; }
+:root[data-compact] .chat-copy { gap: 0; }
+.content, .compose-row textarea, #attachment-text { font-size: var(--message-size, 1rem); }
+
+#settings { max-block-size: calc(100dvh - 2rem); }
+#settings header { position: sticky; inset-block-start: 0; z-index: 1; background: var(--panel); }
+#appearance {
+  display: grid;
+  gap: .8rem;
+  padding: .6rem 1.15rem 1.15rem;
+  border-block-end: 1px solid var(--border);
+  accent-color: var(--accent);
+}
+#appearance fieldset { border: 0; padding: 0; min-inline-size: 0; margin: 0; }
+.appearance-heading, #appearance label[for="message-size"] { display: flex; justify-content: space-between; align-items: center; }
+.appearance-heading h3 { margin: 0; font-size: 1rem; }
+#reset-appearance { min-block-size: 2rem; padding: .25rem .4rem; font-size: .88rem; }
+.theme-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .55rem; }
+.theme-options label { position: relative; text-align: center; font-size: .86rem; cursor: pointer; }
+.theme-options input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.theme-options span { display: block; border: 1px solid var(--border); padding: .33rem; border-radius: .55rem; color: var(--muted); }
+.theme-options span::before {
+  content: "";
+  display: block;
+  block-size: 3.1rem;
+  background: #19212a;
+  border-radius: .31rem;
+  margin-block-end: .3rem;
+}
+.theme-options input[value="light"] + span::before { background: #e6ecf1; }
+.theme-options input[value="system"] + span::before { background: linear-gradient(110deg, #19212a 50%, #e6ecf1 50%); }
+.theme-options span::after {
+  content: "";
+  position: absolute;
+  inset: 1rem auto auto 15%;
+  inline-size: 44%;
+  block-size: .68rem;
+  background: #8496a7;
+  border-radius: .65rem;
+  box-shadow: 1.45rem 1.03rem oklch(.68 .133 var(--accent-hue));
+}
+.theme-options input:checked + span { border-color: var(--accent); background: var(--active); color: var(--text); }
+.theme-options input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: 2px; }
+.accent-options { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+.accent-options legend { float: inline-start; padding: 0; margin-inline-end: auto; }
+.accent-options input {
+  appearance: none;
+  inline-size: 1.8rem;
+  block-size: 1.8rem;
+  margin: 0;
+  border-radius: 50%;
+  border: .2rem solid var(--panel);
+  background: oklch(.67 .15 245);
+  cursor: pointer;
+}
+.accent-options input[value="teal"] { background: oklch(.68 .119 176); }
+.accent-options input[value="violet"] { background: oklch(.67 .145 302); }
+.accent-options input[value="orange"] { background: oklch(.73 .154 52); }
+.accent-options input:checked { outline: 2px solid var(--accent); outline-offset: 0; }
+.accent-options input:focus-visible { outline: 2px dashed var(--text); outline-offset: 2px; }
+#size-label { color: var(--accent); font-variant-numeric: tabular-nums; }
+#message-size { margin: -.25rem 0 0; cursor: pointer; }
+.compact-option { display: flex; align-items: center; gap: .65rem; cursor: pointer; }
+.compact-option input { margin: 0; inline-size: 1.2rem; block-size: 1.2rem; }
+#settings-server { font-size: .9rem; }
+@media (forced-colors: active) {
+  .theme-options input:checked + span { border: 2px solid Highlight; }
+  .accent-options input { appearance: auto; }
+}

@@ -1,0 +1,133 @@
+.media-panel {
+  --media-width: min(20rem, 100vw);
+  flex: 0 0 0;
+  min-inline-size: 0;
+  overflow: clip;
+}
+.media-panel:not([inert]) { flex-basis: var(--media-width); }
+.media-panel-inner {
+  contain: layout paint;
+  display: grid;
+  grid-template-rows: auto auto auto auto minmax(0, 1fr);
+  block-size: 100%;
+  inline-size: var(--media-width);
+  background: var(--panel);
+  border-inline-start: 1px solid var(--border);
+}
+.media-header, .image-actions {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+}
+.media-header { justify-content: space-between; padding: .4rem .55rem .4rem .9rem; }
+.media-header h2 { font-size: 1rem; }
+.media-filters {
+  display: flex;
+  justify-content: space-between;
+  gap: .2rem;
+  margin-inline: .55rem;
+  border-block-end: 1px solid var(--border);
+}
+.media-filters button {
+  background: transparent;
+  color: var(--muted);
+  border-block-end: 2px solid transparent;
+  padding: .5rem .3rem;
+  min-block-size: 2.5rem;
+  font-size: .79rem;
+}
+.media-filters button:hover { color: var(--text); }
+.media-filters button[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); }
+.media-search { margin: .55rem .65rem .15rem; }
+.media-status { min-block-size: 1.35rem; padding-inline: .7rem; color: var(--muted); font-size: .8rem; }
+.media-scroll { overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; min-block-size: 0; padding: .25rem .55rem .8rem; }
+.media-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(2.5rem, 1fr)); gap: .25rem; }
+.media-items:is([data-kind="gif"], [data-kind="sticker"]) { grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr)); }
+.media-items[inert] { opacity: .46; }
+.media-tile {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  min-inline-size: 0;
+  padding: .3rem;
+  border-radius: .55rem;
+  background: transparent;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-size: 1.34rem;
+}
+.media-tile:hover { background: var(--active); }
+.media-items[data-kind="emoji"] .media-tile { font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif; }
+.media-tile img { inline-size: 100%; block-size: 100%; min-inline-size: 0; min-block-size: 0; object-fit: contain; }
+
+.draft-attachment {
+  display: inline-flex;
+  align-items: center;
+  max-inline-size: 100%;
+  border-radius: .45rem;
+  background: var(--canvas);
+}
+.attachment-name {
+  padding-inline: .45rem;
+  font-size: .83rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.attachment-action {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  inline-size: 2rem;
+  block-size: 2rem;
+  color: var(--accent);
+  border-radius: .35rem;
+  background: transparent;
+}
+.attachment-action:hover:not(:disabled) { background: var(--raised); }
+.attachment-action svg { inline-size: 1rem; block-size: 1rem; }
+
+.image-dialog {
+  inline-size: min(63rem, calc(100vw - 2rem));
+  max-block-size: calc(100dvh - 2rem);
+}
+.image-dialog h2 { min-inline-size: 0; overflow-wrap: anywhere; }
+.viewer-preview {
+  display: grid;
+  place-items: center;
+  min-inline-size: 0;
+  background: var(--canvas);
+  border-radius: .55rem;
+}
+.viewer-image { display: block; max-inline-size: 100%; block-size: auto; max-block-size: 70dvh; object-fit: contain; }
+.image-actions { flex-wrap: wrap; }
+#viewer-actions { justify-content: flex-end; }
+
+@media (max-width: 930px) {
+  .media-panel {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    inline-size: 0;
+    z-index: 3;
+  }
+  .media-panel:not([inert]) { inline-size: var(--media-width); }
+}
+@media (min-width: 931px) and (max-width: 1190px) {
+  .conversation:has(.drawer:not([hidden])) .media-panel {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    inline-size: 0;
+    z-index: 3;
+  }
+  .conversation:has(.drawer:not([hidden])) .media-panel:not([inert]) { inline-size: var(--media-width); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .media-panel:not([inert]) .media-panel-inner { animation: media-open 90ms ease-out; }
+  .media-items { transition: opacity 90ms ease-out; }
+}
+@keyframes media-open {
+  from { opacity: .7; transform: translateX(.45rem); }
+  to { opacity: 1; transform: translateX(0); }
+}

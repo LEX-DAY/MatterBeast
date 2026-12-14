@@ -1,0 +1,52 @@
+
+# The build directory
+build/
+
+# Ignore all IDE project files
+.*
+
+# Generated version fallback for source/shallow distributions
+.version
+
+# This file holds per-user configuration for the project
+CMakeLists.txt.user
+
+sources/build-config.h
+
+# Keep the auto-generated list for C++ files from git, in case someone builds not in separate build directory
+
+# Prerequisites
+*.d
+
+# Compiled Object files
+*.slo
+*.lo
+*.o
+*.obj
+
+# Precompiled Headers
+*.gch
+*.pch
+
+# Compiled Dynamic libraries
+*.so
+*.dylib
+*.dll
+
+# Fortran module files
+*.mod
+*.smod
+
+# Compiled Static libraries
+*.lai
+*.la
+*.a
+*.lib
+
+# Executables
+*.exe
+*.out
+*.app
+
+# Wails writes transient Windows resources into the Go package during builds.
+/cmd/matterleast/*-res.syso

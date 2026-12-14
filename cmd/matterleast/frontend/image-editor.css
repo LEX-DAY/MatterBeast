@@ -1,0 +1,125 @@
+.image-editor {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  padding: .8rem 1rem 1rem;
+  inline-size: 100%;
+  block-size: 100%;
+  max-inline-size: 100%;
+  max-block-size: 100%;
+  border: 0;
+  border-radius: 0;
+  background: var(--canvas);
+}
+.image-editor[open] {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  gap: .55rem;
+  overflow: hidden;
+}
+.editor-stage { display: grid; place-items: center; min-block-size: 0; min-inline-size: 0; }
+#editor-canvas {
+  display: block;
+  max-inline-size: 100%;
+  max-block-size: 100%;
+  touch-action: none;
+  cursor: crosshair;
+}
+.editor-status { color: var(--muted); text-align: center; font-size: .85rem; }
+.editor-status:empty { display: none; }
+.editor-toolbar {
+  justify-self: center;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "cancel tools apply" "palette palette palette";
+  align-items: center;
+  gap: .25rem .55rem;
+  max-inline-size: 100%;
+  padding: .3rem .55rem;
+  border: 1px solid var(--border);
+  border-radius: .55rem;
+  background: var(--panel);
+}
+.editor-tools { grid-area: tools; display: flex; flex-wrap: wrap; justify-content: center; gap: .12rem; }
+.editor-tools .icon-button { color: var(--text); border-radius: .35rem; }
+.editor-tools .icon-button[aria-pressed="true"] { background: var(--raised); }
+.editor-palette {
+  grid-area: palette;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: .15rem;
+  padding-block-start: .25rem;
+  border-block-start: 1px solid var(--border);
+}
+.editor-swatch {
+  display: grid;
+  place-items: center;
+  inline-size: 2rem;
+  block-size: 2rem;
+  padding: 0;
+  border-radius: .35rem;
+  background: transparent;
+}
+.editor-swatch::before {
+  content: "";
+  inline-size: 1.15rem;
+  block-size: 1.15rem;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--swatch);
+}
+.editor-swatch:hover { background: var(--raised); }
+.editor-swatch[aria-pressed="true"]::before { outline: 1px solid var(--focus); outline-offset: 3px; }
+.editor-color-wheel {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 2rem;
+  block-size: 2rem;
+  border-radius: 50%;
+}
+.editor-color-wheel::before {
+  content: "";
+  inline-size: 1.4rem;
+  block-size: 1.4rem;
+  border-radius: 50%;
+  background: conic-gradient(#ff6161, #ffdb57, #60d679, #4fd8e9, #667fff, #dc67f3, #ff6161);
+}
+.editor-color-wheel::after {
+  content: "";
+  position: absolute;
+  inline-size: .73rem;
+  block-size: .73rem;
+  border: 1px solid var(--canvas);
+  border-radius: 50%;
+  background: var(--color, #dc665b);
+  pointer-events: none;
+}
+.editor-color-wheel:focus-within { outline: 1px solid var(--focus); }
+.editor-color-wheel input {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.editor-text-button {
+  min-block-size: 2.67rem;
+  padding-inline: .55rem;
+  border-radius: .35rem;
+  background: transparent;
+}
+.editor-text-button:hover:not(:disabled) { background: var(--raised); }
+.editor-cancel { grid-area: cancel; justify-self: start; }
+.editor-apply { grid-area: apply; justify-self: end; font-weight: 650; color: var(--accent); }
+
+@media (max-width: 580px) {
+  .editor-toolbar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: "tools tools" "palette palette" "cancel apply";
+  }
+}

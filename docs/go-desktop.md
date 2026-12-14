@@ -1,0 +1,80 @@
+# Go desktop client
+
+The Wails application is in `cmd/matterleast`. Its UI uses embedded HTML, CSS and JavaScript. The Go client in `internal/mattermost` owns the authenticated Mattermost API and WebSocket connections. [Mattermost API v4](https://github.com/mattermost/mattermost/blob/master/docs/api/index.mdx)
+
+## Build and run
+
+Use Go 1.26 and the Wails CLI version pinned in `go.mod`.
+
+```sh
+go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.2
+```
+
+Add Go's binary directory to PATH or run the CLI by its full path. The frontend is embedded directly and needs no Node.js build step.
+
+| Platform | Dependencies | Build from `cmd/matterleast` | Output under `build/wails/bin` |
+| --- | --- | --- | --- |
+| Windows | Microsoft Edge WebView2 Runtime, NSIS on PATH | `..\..\scripts\build-wails-windows.ps1 -Architecture amd64` or `-Architecture arm64` | `MatterLeast-<architecture>-installer.exe` |
+| Linux | C compiler, pkg-config, GTK 3 and WebKitGTK 4.1 development libraries | `wails build -s -skipbindings -tags webkit2_41` | `MatterLeast` |
+| macOS | Xcode Command Line Tools | `wails build -s -skipbindings -platform darwin/universal` | `MatterLeast.app` |
+
+The Windows installer defaults to `%LOCALAPPDATA%\Programs\MatterLeast Go`. It installs for the current Windows user, adds shortcuts to the desktop and Start menu and registers `mattermost://` to the installed executable. Uninstall deletes the shortcuts and Go program files and only removes that protocol registration if it still points at this install. Linux downloads require GTK 3, WebKitGTK 4.1 and a desktop D-Bus session. Session restoration uses the desktop Secret Service on Linux. The CI macOS bundle is for testing and carries no Developer ID signature or notarization. [Wails installer](https://v2.wails.io/docs/next/guides/windows-installer/) · [Linux WebKit dependencies](https://v2.wails.io/docs/guides/linux-distro-support/)
+
+Run `go test ./...` and `node --test tests/wails/*.test.mjs` from the repository root. Add `-tags webkit2_41` on Linux for Go tests. The [Wails desktop workflow](../.github/workflows/wails-desktop.yml) tests and packages Windows x64/ARM64, Linux x64/ARM64 and macOS Universal. Qt distribution workflows continue to build the Qt client.
+
+## Desktop layout
+
+The settings gear below the chat list opens Appearance. The dark, light and system themes, accent color, message size and compact chat rows take effect immediately. The WebView stores only these preferences under `matterleast.appearance.v1` for the local app profile, independently of the signed-in account. Reset restores the dark theme, blue accent, 15 px text and regular row spacing.
+
+The workspace row is constrained to the window height. The chat list and message history own separate scroll ranges so long lists cannot push the account footer or composer offscreen. A sidebar refresh preserves the first visible chat and its offset while that row remains in the list. Changing the search or filter returns the list to the top.
+
+The Chats section contains direct and group conversations. The Channels section contains public and private channels. Conversations with unread messages appear above favorites in each section. The Unread section combines both kinds of conversations. A failed membership request preserves the last known unread counts. Presence uses batched status requests for the visible direct chats and the open conversation, with WebSocket updates between refreshes. [Mattermost user status API](https://docs.mattermost.com/api/reference/status)
+
+Tab badges sum message counts across the full list before name filtering, including mention-only rules. The Unread badge combines both sections. Zero hides the badge. Counts above 99 show 99+ with the exact total in the tooltip and accessible label. A successful read clears that conversation even after navigation. A concurrent sidebar response can restore unread messages only for a newer snapshot.
+
+The history fetches older pages when the viewport approaches the first loaded message. It keeps the reading position on prepend and stops requesting pages when the server returns no older messages.
+
+To check the layout, open an account with enough chats to overflow the sidebar and select a conversation with a full page of history. Scroll both panes and resize to the compact view. Verify that the account footer and composer stay in view when their panes are active.
+
+## Clipboard and media picker
+
+After sign-in the picker prepares the first 60 Unicode tiles during idle time. Reopening preserves the unfiltered grid and scroll offset. Unicode tiles insert into the currently active composer. Server results stay bound to the exact draft and can be reused for 45 seconds. Switching drafts, changing the query or signing out prevents stale server results from being inserted. The idle task never requests server media.
+
+The composer and thread reply field accept text and raster images through the standard paste shortcut and the editor's context menu. Pasting an image opens a preview with a caption and an option to add files. Hover or focus a preview to edit it. Cancelling restores the previous composer draft. The full-window editor works locally and applies the result as a PNG. The pencil, arrow, square, circle and line can use a preset or the custom RGB color. Every mark retains its selected color. The crop frame and annotations keep their positions relative to the image when it is rotated or mirrored. Arrow keys move the crop frame and Shift with the arrows resizes it. GIFs keep their original animation. If file upload succeeds but posting fails, a retry reuses the uploaded file ID. Clipboard images and files reused from the picker have a 10 MiB limit each. The editor supports up to 32 megapixels and applies the normal 50 MiB upload limit to the output.
+
+The picker opens at the right edge of the conversation. Its size is independent of the selected tab or result count. The picker appends results near the bottom of its scroll area and requests the next server page when needed. A repeated page ends the fetch for servers without file search pagination. The embedded `emoji-catalog.json` contains each entry's `unified` code points and its space-joined `short_names` from the repository's `tools/emoji.json` in the same order. Selecting a custom emoji inserts its Mattermost shortcode. The timeline resolves shortcodes from post metadata and leaves literal shortcodes in code blocks and links. [Custom emoji API](https://github.com/mattermost/mattermost/blob/master/api/v4/source/emoji.yaml)
+
+The GIF and Stickers tabs search GIF and WebP files respectively in conversations the configured Mattermost server allows the account to search. On older servers the picker uses the current channel's team search. A selected file is uploaded to the destination conversation with its own file ID so the original post and attachment remain intact. The picker shows only files returned by Mattermost search. A private sticker-pack plugin would need its own catalog integration. [Mattermost file search](https://docs.mattermost.com/api/reference/files)
+
+Click an image attachment to open it at a larger size. GIF attachments start automatically and have a pause control.
+
+Editing a sent message can change its text and add, remove, or replace attachments in the same post. The client uploads replacement files to the post's channel and includes the resulting file IDs in the post patch. Text-only edits omit `file_ids`. Attachment edits check the IDs returned by the server before reporting success. [Mattermost post patch API](https://github.com/mattermost/mattermost/blob/master/api/v4/source/posts.yaml)
+
+## Formatting and read indicators
+
+The composer and message editor share Markdown controls for bold, italics, strikethrough, quotes, inline code and fenced code blocks. Enter inserts a line break in a fenced block. Ctrl+Enter or Cmd+Enter sends the message. Code blocks in the timeline keep their whitespace and can be copied independently.
+
+A single check indicates server acceptance. In direct conversations a double check can indicate a shared last-viewed timestamp or a chat marked read. The tooltip identifies the evidence. When Mattermost omits the peer's timestamp, equal positive root counters for the channel and that peer cover root posts up to the channel snapshot's last post. Legacy channels use total message counts. Partial counters, online status and replies in threads never establish a read. Read progress is retained per conversation for the signed-in session and survives network errors. [Mattermost channel member fields](https://github.com/mattermost/mattermost/blob/master/server/public/model/channel_member.go)
+
+Only an explicit acknowledgement confirms a particular message. A receipt request marks a root post as Important and appears in the formatting controls when the server enables acknowledgements. Recipients can acknowledge the post in MatterLeast or another Mattermost client that supports acknowledgements. [Mattermost acknowledgements](https://docs.mattermost.com/end-user-guide/collaborate/message-priority)
+
+## Search messages in a conversation
+
+Use the search button in the chat header or press Ctrl+F. The client sends the query to Mattermost scoped to the current channel ID, discards results outside that channel, and displays up to 60 results. Select a result to load its place in history or the matching reply in its thread. [Mattermost post search](https://github.com/mattermost/mattermost/blob/master/api/v4/source/posts.yaml)
+
+## Browser links
+
+- **Windows.** The installer registers links. If Windows has a saved default for `mattermost`, select MatterLeast under Default apps.
+- **Linux.** Put the executable in a stable location, then select the Mattermost link option in settings or run the executable with `--register-protocol`. The command writes a user-level desktop entry and selects it using `xdg-mime`.
+- **macOS.** Move the app bundle to Applications and open it once. Launch Services reads its `mattermost` handler from the bundle metadata.
+- For a direct message use `mattermost://mattermost.example.org/team/messages/@alex.d`. The app also accepts channel names in `/team/channels/name`, channel IDs in `/team/messages/id` and post permalinks in `/pl/id` or `/team/pl/id`. Include the server base path when Mattermost is hosted in a subdirectory.
+
+Wails delivers a second launch to the running window. If the user is signed out or signed into a different server, the app holds the link until the next successful sign-in. Only the currently authenticated origin and base path may resolve links. The Go client creates or finds a direct conversation by asking the configured server to resolve the username and return the conversation for the authenticated user. Deep links never supply a server address to the login form or an API request.
+
+## Session and parity
+
+The Go build currently holds one active account. It stores its token in the system credential store under a separate service name and verifies the saved user ID before restoration. The webview receives message content and a session identifier for the Go bridge. Server tokens and passwords do not cross into message rendering. HTTP uses system TLS trust, with plaintext HTTP allowed for loopback fixtures, and does not forward credentials on redirects.
+
+The Go build supports channels, direct and group messages, sidebar filters and favorites, history pagination, threads, pinned messages, editing and deleting messages, and upload/download. Live updates reconnect over WebSocket and use periodic HTTP refresh while disconnected. Attachments are selected and saved through the platform dialog. The send action leaves the draft in place when the server does not confirm the request.
+
+The Qt client remains available for multi-account workspaces, SSO, offline cache, posts and thread follow queues, rich notifications, calls/plugins, Android, and the existing installer and updater. The Go client uses a separate login and does not migrate Qt settings.
