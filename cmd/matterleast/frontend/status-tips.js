@@ -1,5 +1,5 @@
 import {element, mediaURL} from "./dom.js";
-import {emojiCatalog, unicodeEmoji} from "./emoji-catalog.js";
+import {emojiIndex} from "./emoji-catalog.js";
 
 export const statusLabels = {online:"В сети", away:"Отошёл", offline:"Не в сети", dnd:"Не беспокоить"};
 const validUser = id => /^[a-z0-9]{26}$/.test(id);
@@ -27,9 +27,8 @@ function deadline(note) {
 }
 
 async function resolveEmoji(api, key, name) {
-  const values = await emojiCatalog();
-  const entry = values.find(([, aliases]) => aliases.split(" ").includes(name));
-  if (entry) return {glyph:unicodeEmoji(entry[0])};
+  const glyph = (await emojiIndex()).get(name);
+  if (glyph) return {glyph};
   const items = await api.ServerEmojis(key, name, 0);
   const match = items?.find(item => item.name === name);
   return match ? {url:mediaURL("emoji", key, match.id)} : null;

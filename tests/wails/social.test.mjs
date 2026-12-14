@@ -4,7 +4,33 @@ import {alertFor, alertSettings, Notifications} from "../../cmd/matterleast/fron
 import {groupedReactions} from "../../cmd/matterleast/frontend/post-actions.js";
 import {fitScale} from "../../cmd/matterleast/frontend/image-viewer.js";
 
+import {quickList} from "../../cmd/matterleast/frontend/reaction-picker.js";
+import {emojiPage} from "../../cmd/matterleast/frontend/emoji-catalog.js";
 import {parseStatus} from "../../cmd/matterleast/frontend/status-tips.js";
+
+test("quick reactions preserve order and support an empty list without duplicate or unsafe entries", () => {
+  const custom = {name:"custom",id:"a".repeat(26)};
+  const heart = {name:"heart",glyph:"❤️"};
+  assert.deepEqual(quickList([custom,heart,custom,{name:"../bad",id:custom.id},{name:"file",id:"../id"}]),[custom,heart]);
+  assert.deepEqual(quickList([]),[]);
+  assert.equal(quickList(null).length,6);
+  assert.equal(quickList(Array.from({length:10},(_,i)=>({name:"x"+i,glyph:"🙂"}))).length,8);
+});
+
+test("searched server emoji are paged locally without repeating the server request", async () => {
+  const values = Array.from({length:61},(_,i) => ({name:"custom"+i}));
+  let calls = 0;
+  const api = {ServerEmojis:async (key, term, page) => {
+    assert.deepEqual([key,term,page], ["session","custom",0]);
+    calls++;
+    return values;
+  }};
+  const request = {term:"custom",page:0,kind:"custom"};
+  assert.equal((await emojiPage(api,"session",request)).length,60);
+  request.page++;
+  assert.deepEqual(await emojiPage(api,"session",request),[values[60]]);
+  assert.equal(calls,1);
+});
 
 test("status notes handle Mattermost expiry, permanent status and invalid data", () => {
   const expiry = "2026-12-19T13:00:00+03:00";

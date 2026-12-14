@@ -8,6 +8,7 @@ import {Presence} from "./presence.js";
 import {PeerReads} from "./read-state.js";
 import {Notifications} from "./notifications.js";
 import {Profiles} from "./profiles.js";
+import {ReactionPicker} from "./reaction-picker.js";
 import {messageActions} from "./message-actions.js";
 
 export class Workspace {
@@ -22,6 +23,7 @@ export class Workspace {
     });
     this.sidebar = new Sidebar(api, chat => this.open(chat), () => this.chat?.id, this.presence, () => this.chat?.peer);
     this.profiles = new Profiles(this);
+    this.reactions = new ReactionPicker(api, notify);
     this.notifications = new Notifications(this);
     this.sidebar.isMuted = id => Boolean(this.notifications.settings?.muted[id]);
     const actions = messageActions(this, remove);
@@ -65,6 +67,7 @@ export class Workspace {
     this.visit = Symbol();
     this.lastRead = null;
     this.notifications.reset(key, userID, server);
+    this.reactions.reset(key, userID, server);
     this.presence.reset(key, userID);
     $("chat-info").disabled = true;
     this.sidebar.reset(key);
@@ -90,6 +93,7 @@ export class Workspace {
     this.drafts.closeAttachments();
     this.viewer.close();
     const visit = this.visit = Symbol();
+    this.reactions.close();
     this.chat = chat;
     $("chat-info").disabled = false;
     this.notifications.select();

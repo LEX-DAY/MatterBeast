@@ -10,6 +10,7 @@ export function messageActions(ws, remove) {
     view: file => ws.viewer.open(ws.key, file, () => ws.download(file)),
     self: () => ws.userID,
     tips: ws.presence.tips,
+    reactions: ws.reactions,
     profile: id => ws.profiles.person(id),
     copy: text => window.runtime.ClipboardSetText(text)
       .then(ok => notify(ok ? "Скопировано" : "Не удалось скопировать текст"))

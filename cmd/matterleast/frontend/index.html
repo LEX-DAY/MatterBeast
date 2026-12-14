@@ -234,6 +234,30 @@
     </div>
   </dialog>
 
+  <dialog id="reaction-picker" aria-labelledby="reaction-title">
+    <header>
+      <h2 id="reaction-title">Добавить реакцию</h2>
+      <button id="edit-reactions" class="link-button">Изменить</button>
+      <button class="icon-button" data-close aria-label="Закрыть"><i data-icon="close"></i></button>
+    </header>
+    <div id="reaction-edit" hidden>
+      <div id="reaction-order" aria-label="Быстрые реакции"></div>
+      <div class="order-tools">
+        <button id="move-left" class="icon-button" aria-label="Переместить влево" title="Переместить влево"><i data-icon="back"></i></button>
+        <button id="move-right" class="icon-button" aria-label="Переместить вправо" title="Переместить вправо"><i data-icon="back"></i></button>
+        <button id="remove-quick" class="icon-button" aria-label="Убрать реакцию" title="Убрать реакцию"><i data-icon="trash"></i></button>
+        <button id="reset-quick" class="link-button">По умолчанию</button>
+      </div>
+    </div>
+    <div class="media-filters">
+      <button data-emoji-kind="emoji">Стандартные</button>
+      <button data-emoji-kind="custom">Серверные</button>
+    </div>
+    <label class="search media-search"><i data-icon="search"></i><input id="reaction-query" type="search" placeholder="Поиск эмодзи" aria-label="Поиск эмодзи" autocomplete="off"></label>
+    <div id="reaction-state" class="media-status" role="status"></div>
+    <div id="reaction-scroll" class="media-scroll"><div class="media-items" id="reaction-results"></div></div>
+  </dialog>
+
   <dialog id="profile" aria-labelledby="profile-title">
     <header><h2 id="profile-title">Профиль</h2><button class="icon-button" data-close aria-label="Закрыть"><i data-icon="close"></i></button></header>
     <div id="profile-body" class="dialog-body"></div>
@@ -295,6 +319,7 @@
       <button id="manage-servers" class="secondary">Серверы и аккаунты</button>
       <button id="register" class="secondary">Открывать ссылки Mattermost в приложении</button>
       <button id="logout" class="secondary">Выйти из аккаунта</button>
+      <button id="quick-settings" class="secondary">Быстрые реакции</button>
       <button id="check-update" class="secondary">Проверить обновления</button>
       <button id="get-update" class="primary" hidden>Скачать</button>
       <p class="notice" role="status" id="update-status"></p>

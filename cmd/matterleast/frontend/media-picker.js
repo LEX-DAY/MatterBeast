@@ -1,7 +1,6 @@
 import {$, button, element, errorText, mediaURL} from "./dom.js";
-import {emojiCatalog, unicodeEmoji} from "./emoji-catalog.js";
+import {emojiPage, pageSize} from "./emoji-catalog.js";
 
-const pageSize = 60;
 const mediaCacheMs = 45000;
 
 export function reusableGrid(request, draft, now) {
@@ -113,12 +112,6 @@ export class MediaPicker {
     this.load();
   }
 
-  async local(term) {
-    const catalog = await emojiCatalog();
-    const query = term.toLowerCase().replace(/^:|:$/g, "");
-    return query ? catalog.filter(([, names]) => names.includes(query)) : catalog;
-  }
-
   load() {
     // Unicode comes from the embedded catalog. Only server results belong to a draft.
     const draft = this.kind === "emoji" ? null : this.drafts.draft(this.reply);
@@ -143,19 +136,7 @@ export class MediaPicker {
 
   async page(request) {
     const {draft, kind, term, page} = request;
-    const start = page * pageSize;
-    if (kind === "emoji") {
-      request.source ??= await this.local(term);
-      return request.source.slice(start, start + pageSize).map(([code, names]) => ({
-        name: names.split(" ")[0],
-        glyph: unicodeEmoji(code),
-      }));
-    }
-    if (kind === "custom") {
-      if (!term) return this.api.ServerEmojis(draft.key, term, page);
-      request.source ??= await this.api.ServerEmojis(draft.key, term, 0) || [];
-      return request.source.slice(start, start + pageSize);
-    }
+    if (kind === "emoji" || kind === "custom") return emojiPage(this.api, draft?.key, request);
     return this.api.ServerMedia(draft.key, draft.channel, kind, term, page);
   }
 

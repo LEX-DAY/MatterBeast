@@ -1,10 +1,5 @@
-import {button, element, fillIcons, mediaURL} from "./dom.js";
-
-const favorites = new Map([
-  ["+1","👍"], ["heart","❤️"], ["joy","😂"], ["tada","🎉"], ["eyes","👀"], ["pray","🙏"],
-]);
-const symbols = new Map([...favorites, ["thumbsup","👍"], ["-1","👎"], ["smile","😄"], ["fire","🔥"],
-  ["white_check_mark","✅"], ["rocket","🚀"], ["ok_hand","👌"], ["clap","👏"], ["thinking_face","🤔"]]);
+import {button, element, fillIcons} from "./dom.js";
+import {reactionSymbol} from "./reaction-picker.js";
 
 export function groupedReactions(post, user) {
   const groups = new Map();
@@ -34,14 +29,9 @@ function reactionButton(actions, post, name, active, symbol, count = 0) {
 export function reactionList(key, post, actions) {
   const list = element("div", "reactions");
   for (const {name, count, active} of groupedReactions(post, actions.self())) {
-    let symbol = symbols.get(name);
-    const emoji = post.emojis?.find(entry => entry.name === name);
-    if (emoji) {
-      symbol = element("img", "inline-emoji");
-      symbol.alt = ":" + name + ":";
-      symbol.src = mediaURL("emoji", key, emoji.id);
-    }
-    list.append(reactionButton(actions, post, name, active, symbol || ":" + name + ":", count));
+    const emoji = post.emojis?.find(entry => entry.name === name) ||
+      actions.reactions.quick.find(item => item.name === name) || {name};
+    list.append(reactionButton(actions, post, name, active, reactionSymbol(key, emoji), count));
   }
   return list;
 }
@@ -69,11 +59,17 @@ export function setupPostActions(timeline) {
     current = row;
     locked = Boolean(context);
     const reactions = element("div", "quick-reactions");
-    const groups = groupedReactions(post, actions.self());
-    for (const [name, symbol] of favorites) {
-      const active = groups.some(item => item.name === name && item.active);
-      reactions.append(reactionButton(actions, post, name, active, symbol));
+    const active = groupedReactions(post, actions.self()).filter(group => group.active).map(group => group.name);
+    for (const item of actions.reactions.quick) {
+      reactions.append(reactionButton(actions, post, item.name, active.includes(item.name), reactionSymbol(timeline.key, item)));
     }
+    const addReaction = button("Добавить реакцию", "reaction add-reaction", () => {
+      actions.reactions.open((name, add) => {
+        if (timeline.posts.has(post.id)) actions.react(post, name, add);
+      }, active);
+    }, "addReaction", true);
+    addReaction.setAttribute("aria-haspopup", "dialog");
+    reactions.append(addReaction);
     popup.append(reactions);
     const add = (label, glyph, action, cls = "") => popup.append(button(label, "menu-action " + cls, action, glyph));
     if (context) {
