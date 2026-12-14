@@ -88,6 +88,7 @@ function showSession(info) {
   const name = personName(info.user);
   $("identity-name").textContent = name;
   $("identity-avatar").replaceChildren(avatar(info.key, name, info.user.id));
+  workspace.presence.tips.attach($("identity-name"), info.user.id, info.user.props?.customStatus);
   $("settings-server").textContent = info.server;
   if (info.notice) notify(info.notice);
   workspace.sidebar.sync();
@@ -186,7 +187,9 @@ function setupDialogs() {
           }
         });
         const text = element("span", "chat-copy");
-        text.append(element("span", "chat-name", name), element("span", "chat-preview", "@" + user.username));
+        const label = element("span", "chat-name", name);
+        workspace.presence.tips.attach(label, user.id, user.props?.customStatus);
+        text.append(label, element("span", "chat-preview", "@" + user.username));
         row.append(avatar(active.key, name, user.id), text);
         results.append(row);
       }

@@ -188,10 +188,11 @@ export class Sidebar {
     if (this.selected() === chat.id) row.setAttribute("aria-current", "true");
     const copy = element("span", "chat-copy");
     const name = element("span", "chat-name", chat.title);
-    name.title = chat.title;
+    if (!chat.peer) name.title = chat.title;
     const status = element("span", "sr-only chat-presence-label");
     const heading = element("span", "chat-label");
     heading.append(name);
+    this.presence.tips.attach(heading, chat.peer, chat.statusNote);
     if (this.isMuted(chat.id) || chat.notify === "none") {
       row.classList.add("is-muted");
       heading.append(icon("muted"), element("span", "sr-only", "Уведомления отключены"));

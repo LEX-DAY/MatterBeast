@@ -1,4 +1,5 @@
 import {$, button, element, errorText, mediaURL} from "./dom.js";
+import {emojiCatalog, unicodeEmoji} from "./emoji-catalog.js";
 
 const pageSize = 60;
 const mediaCacheMs = 45000;
@@ -113,16 +114,7 @@ export class MediaPicker {
   }
 
   async local(term) {
-    if (!this.catalog) {
-      this.catalog = fetch("./emoji-catalog.json").then(response => {
-        if (!response.ok) throw new Error("Не удалось открыть каталог эмодзи");
-        return response.json();
-      }).catch(error => {
-        this.catalog = null;
-        throw error;
-      });
-    }
-    const catalog = await this.catalog;
+    const catalog = await emojiCatalog();
     const query = term.toLowerCase().replace(/^:|:$/g, "");
     return query ? catalog.filter(([, names]) => names.includes(query)) : catalog;
   }
@@ -156,7 +148,7 @@ export class MediaPicker {
       request.source ??= await this.local(term);
       return request.source.slice(start, start + pageSize).map(([code, names]) => ({
         name: names.split(" ")[0],
-        glyph: String.fromCodePoint(...code.split("-").map(point => parseInt(point, 16))),
+        glyph: unicodeEmoji(code),
       }));
     }
     if (kind === "custom") {

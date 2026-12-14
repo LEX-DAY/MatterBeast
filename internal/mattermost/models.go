@@ -2,14 +2,19 @@ package mattermost
 
 import "strings"
 
+type UserProps struct {
+	CustomStatus string `json:"customStatus"`
+}
+
 type User struct {
-	ID        string `json:"id"`
-	Username  string `json:"username"`
-	Position  string `json:"position"`
-	Email     string `json:"email"`
-	Nickname  string `json:"nickname"`
-	FirstName string `json:"first_name"`
-	LastName  string `json:"last_name"`
+	Props     *UserProps `json:"props,omitempty"`
+	ID        string     `json:"id"`
+	Username  string     `json:"username"`
+	Position  string     `json:"position"`
+	Email     string     `json:"email"`
+	Nickname  string     `json:"nickname"`
+	FirstName string     `json:"first_name"`
+	LastName  string     `json:"last_name"`
 }
 
 func (u User) Label() string {

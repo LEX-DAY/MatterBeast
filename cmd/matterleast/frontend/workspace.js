@@ -353,6 +353,7 @@ export class Workspace {
 
   changed(change) {
     const {channel, id, root, kind, user, status} = change;
+    if (kind === "user_updated") return this.presence.tips.receive(user, status);
     if (kind === "status_change") return this.presence.receive(user, status);
     if (kind === "posted") this.notifications.receive(change);
     if (kind.startsWith("post_acknowledgement_") || kind.startsWith("reaction_")) {

@@ -4,6 +4,20 @@ import {alertFor, alertSettings, Notifications} from "../../cmd/matterleast/fron
 import {groupedReactions} from "../../cmd/matterleast/frontend/post-actions.js";
 import {fitScale} from "../../cmd/matterleast/frontend/image-viewer.js";
 
+import {parseStatus} from "../../cmd/matterleast/frontend/status-tips.js";
+
+test("status notes handle Mattermost expiry, permanent status and invalid data", () => {
+  const expiry = "2026-12-19T13:00:00+03:00";
+  const until = Date.parse(expiry);
+  const status = JSON.stringify({text:" В отпуске ",emoji:":warning:",expires_at:expiry});
+  assert.deepEqual(parseStatus(status, until - 1), {text:"В отпуске",emoji:"warning",expires:until});
+  assert.equal(parseStatus(status, until),null);
+  assert.equal(parseStatus('{"text":"На месте","expires_at":"0001-01-01T00:00:00Z"}').expires,0);
+  assert.equal(parseStatus('{"text":"Ушёл","expires_at":"invalid"}'),null);
+  assert.equal(parseStatus('{"emoji":"../path"}'),null);
+  assert.equal(parseStatus("not json"),null);
+});
+
 const channel = "c".repeat(26);
 const change = {kind:"posted", channel, id:"post", alert:{sender:"someone", text:"message"}};
 const chat = {kind:"O", title:"Announcements"};

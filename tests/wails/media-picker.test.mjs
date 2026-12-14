@@ -21,12 +21,13 @@ test("reopening joins an in-flight load but retries one discarded on a chat swit
   assert.equal(reusableGrid({...request, loading: false}, draft, 150), false);
 });
 
-test("the first Unicode page only materializes the visible batch", async () => {
+test("the first Unicode page only materializes the visible batch", async t => {
   const catalog = Array.from({length: 61}, (_, index) => ["1F600", "face" + index]);
   const picker = Object.create(MediaPicker.prototype);
-  picker.catalog = Promise.resolve(catalog);
+  const requestCatalog = t.mock.method(globalThis, "fetch", async () => ({ok:true, json:async () => catalog}));
   const request = {kind: "emoji", term: "", page: 0};
   assert.equal((await picker.page(request)).length, 60);
   request.page++;
+  assert.equal(requestCatalog.mock.callCount(), 1);
   assert.deepEqual(await picker.page(request), [{name: "face60", glyph: "😀"}]);
 });

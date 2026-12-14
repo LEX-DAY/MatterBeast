@@ -33,6 +33,7 @@ type Message struct {
 	RequestedAck     bool                  `json:"requestedAck"`
 	Acknowledgements []string              `json:"acknowledgements"`
 	Reactions        []mattermost.Reaction `json:"reactions"`
+	StatusNote       string                `json:"statusNote,omitempty"`
 	Text             string                `json:"text"`
 	RootID           string                `json:"rootID,omitempty"`
 }
@@ -237,10 +238,14 @@ func (s *session) message(post mattermost.Post) Message {
 			acknowledgements = append(acknowledgements, ack.UserID)
 		}
 	}
+	var note string
+	if user.Props != nil {
+		note = user.Props.CustomStatus
+	}
 	return Message{post.ID, user.Label(), user.ID, post.CreateAt, renderMarkdown(post.Message),
 		post.EditAt > 0, post.UserID == s.User.ID, strings.HasPrefix(post.Type, "system_"), post.ReplyCount,
 		orderedPostFiles(post.FileIDs, post.Metadata.Files), post.Metadata.Emojis,
-		post.Metadata.Priority.RequestedAck, acknowledgements, post.Metadata.Reactions, post.Message, post.RootID}
+		post.Metadata.Priority.RequestedAck, acknowledgements, post.Metadata.Reactions, note, post.Message, post.RootID}
 }
 
 func (s *session) postFiles(post mattermost.Post) ([]mattermost.File, error) {

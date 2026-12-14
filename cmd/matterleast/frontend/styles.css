@@ -159,8 +159,8 @@ kbd { color: var(--muted); font: inherit; font-size: .72rem; border: 1px solid v
 .count { min-inline-size: 1.25rem; text-align: center; padding: 0 .25rem; border-radius: 1rem; background: var(--accent); color: var(--accent-text); font-size: .72rem; font-weight: 700; }
 .avatar { --avatar-bg: oklch(0.33 .05 var(--hue, 235)); position: relative; display: inline-grid; place-items: center; inline-size: 3rem; block-size: 3rem; border-radius: 50%; overflow: hidden; background: var(--avatar-bg); color: var(--text); font-weight: 650; letter-spacing: .01em; flex: none; }
 .avatar img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; border-radius: inherit; outline: 1px solid oklch(1 0 0 / .1); outline-offset: -1px; }
-.avatar[data-presence="online"] { overflow: visible; }
-.avatar[data-presence="online"]::after {
+.avatar[data-presence]:not([data-presence=""]) { overflow: visible; }
+.avatar[data-presence]:not([data-presence=""])::after {
   content: "";
   position: absolute;
   inset-inline-end: .16rem;
@@ -171,6 +171,9 @@ kbd { color: var(--muted); font: inherit; font-size: .72rem; border: 1px solid v
   border-radius: 50%;
   background: oklch(.78 .16 151);
 }
+.avatar[data-presence="away"]::after { background: linear-gradient(45deg, #f8b840 45%, white 45% 57%, #f8b840 57%); }
+.avatar[data-presence="dnd"]::after { background: linear-gradient(#e75f69 38%, white 38% 62%, #e75f69 62%); }
+.avatar[data-presence="offline"]::after { background: var(--panel); box-shadow: inset 0 0 0 1.5px var(--muted); }
 #chat-presence::before { content: "·"; margin-inline: .4em; }
 #chat-subtitle:empty + #chat-presence::before { content: none; }
 .identity { display: flex; align-items: center; gap: .7rem; min-inline-size: 0; padding: .65rem .95rem; border-block-start: 1px solid var(--border); }

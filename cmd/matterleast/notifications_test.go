@@ -7,6 +7,26 @@ import (
 	"github.com/ri0n/matterleast/internal/mattermost"
 )
 
+func TestStatusUser(t *testing.T) {
+	id := strings.Repeat("a", 26)
+	note := `{"emoji":"warning","text":"Отпуск"}`
+	data := map[string]any{"id": id, "props": map[string]string{"customStatus": note}}
+	for _, value := range []any{data, `{"id":"` + id + `","props":{"customStatus":""}}`} {
+		user, ok := statusUser(value)
+		if !ok || user.ID != id || user.Props == nil {
+			t.Fatalf("invalid user status event: %+v", user)
+		}
+		if _, obj := value.(map[string]any); obj && user.Props.CustomStatus != note {
+			t.Fatal("lost custom status")
+		}
+	}
+	for _, raw := range []any{nil, `{}`, `{"id":"` + id + `"}`, `{"id":"invalid","props":{}}`} {
+		if _, ok := statusUser(raw); ok {
+			t.Fatal("invalid update accepted")
+		}
+	}
+}
+
 func TestIncomingAlert(t *testing.T) {
 	me := strings.Repeat("m", 26)
 	event := mattermost.Event{Name: "posted", Data: map[string]any{"mentions": `["` + me + `"]`, "channel_type": "D", "sender_name": "@author"}}

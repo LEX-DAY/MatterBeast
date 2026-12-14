@@ -1,7 +1,6 @@
 import {$, avatar, button, element, errorText, fillIcons, personName} from "./dom.js";
 import {isImage, postImage} from "./image-viewer.js";
-
-const labels = {online:"В сети", away:"Отошёл", offline:"Не в сети", dnd:"Не беспокоить"};
+import {statusLabels as labels} from "./status-tips.js";
 
 function field(name, value) {
   const block = element("div", "profile-field");
@@ -43,6 +42,7 @@ export class Profiles {
       const name = personName(user);
       this.body.replaceChildren(avatar(key, name, id), element("h3", "", name),
         element("span", "muted", labels[states?.[id]] || "Статус недоступен"));
+      this.ws.presence.tips.attach(this.body.querySelector("h3"), id, user.props?.customStatus, states?.[id]);
       for (const [label, value] of [["Логин", "@" + user.username], ["Должность", user.position],
         ["Почта", user.email], ["Псевдоним", user.nickname]]) {
         if (value) this.body.append(field(label, value));
@@ -79,6 +79,7 @@ export class Profiles {
     this.show(chat.kind === "D" || chat.kind === "G" ? "О чате" : "О канале");
     const picture = avatar(key, chat.title, chat.avatar, chat.kind, chat.id);
     this.body.append(picture, element("h3", "", chat.title), element("span", "muted", chat.subtitle));
+    this.ws.presence.tips.attach(this.body.querySelector("h3"), chat.peer, chat.statusNote);
     const action = (label, glyph, click) => this.body.append(button(label, "menu-action", click, glyph));
     if (chat.peer) action("Профиль собеседника", "group", () => this.person(chat.peer, true));
     action($("mute-chat").title, "bell", () => $("mute-chat").click());
@@ -118,6 +119,7 @@ export class Profiles {
           const row = button("", "chat-row", () => this.person(user.id, true));
           const text = element("span", "chat-copy");
           text.append(element("span","chat-name",name),element("span","chat-preview",labels[states?.[user.id]] || "@" + user.username));
+          this.ws.presence.tips.attach(text.firstElementChild, user.id, user.props?.customStatus, states?.[user.id]);
           const picture = avatar(key,name,user.id);
           picture.dataset.presence = states?.[user.id] || "";
           row.append(picture,text);

@@ -219,7 +219,11 @@ export class Timeline {
     const pictureOnly = post.files?.length === 1 && isImage(post.files[0]) && !isGIF(post.files[0]) &&
       !content.hasChildNodes() && !post.reactions?.length && !post.requestedAck;
     if (pictureOnly) bubble.classList.add("picture-only");
-    if (!post.own && !pictureOnly) bubble.append(button(post.author, "author", () => this.actions.profile(post.avatar)));
+    if (!post.own && !pictureOnly) {
+      const author = button(post.author, "author", () => this.actions.profile(post.avatar));
+      this.actions.tips.attach(author, post.avatar, post.statusNote);
+      bubble.append(author);
+    }
     if (content.hasChildNodes()) bubble.append(content);
     if (post.files?.length) {
       const files = element("div", "post-files");

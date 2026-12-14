@@ -96,6 +96,7 @@ export function avatar(key, name, id, type, seed = "") {
   if (glyph) item.append(icon(glyph));
   else item.textContent = initials;
   if (key && id) {
+    item.dataset.statusUser = id;
     const img = element("img");
     img.alt = "";
     img.loading = "lazy";

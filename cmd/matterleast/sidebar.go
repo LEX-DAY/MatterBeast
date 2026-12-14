@@ -8,6 +8,7 @@ import (
 )
 
 type Conversation struct {
+	StatusNote  string `json:"statusNote,omitempty"`
 	ID          string `json:"id"`
 	Title       string `json:"title"`
 	Subtitle    string `json:"subtitle"`
@@ -100,6 +101,9 @@ func (s *session) conversation(channel mattermost.Channel, members map[string]ma
 			}
 			if user, ok := s.profile(id); ok {
 				item.Title, item.Avatar = user.Label(), user.ID
+				if user.Props != nil {
+					item.StatusNote = user.Props.CustomStatus
+				}
 				if user.Username != "" {
 					item.Subtitle = "@" + user.Username
 				}

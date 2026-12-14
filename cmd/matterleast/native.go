@@ -100,6 +100,27 @@ type change struct {
 	Status  string         `json:"status"`
 }
 
+func statusUser(value any) (mattermost.User, bool) {
+	var user mattermost.User
+	var raw []byte
+	switch data := value.(type) {
+	case string:
+		raw = []byte(data)
+	case map[string]any:
+		var err error
+		raw, err = json.Marshal(data)
+		if err != nil {
+			return user, false
+		}
+	default:
+		return user, false
+	}
+	if json.Unmarshal(raw, &user) != nil || !mattermost.ValidID(user.ID) || user.Props == nil {
+		return user, false
+	}
+	return user, true
+}
+
 func (d *Desktop) publish(key string, event mattermost.Event) {
 	delta := change{Kind: event.Name, Channel: event.Scope.ChannelID}
 	switch event.Name {
@@ -129,6 +150,22 @@ func (d *Desktop) publish(key string, event mattermost.Event) {
 			return
 		}
 		delta.ID, delta.User = ack.PostID, ack.UserID
+	case "user_updated":
+		user, ok := statusUser(event.Data["user"])
+		if !ok {
+			return
+		}
+		s, err := d.current(key)
+		if err != nil {
+			return
+		}
+		delta.User, delta.Status = user.ID, user.Props.CustomStatus
+		s.mu.Lock()
+		if existing, ok := s.profiles[user.ID]; ok {
+			existing.Props = user.Props
+			s.profiles[user.ID] = existing
+		}
+		s.mu.Unlock()
 	case "status_change":
 		delta.User, _ = event.Data["user_id"].(string)
 		delta.Status, _ = event.Data["status"].(string)
