@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"crypto/rand"
-	"encoding/json"
 	"errors"
 	"strings"
 	"sync"
@@ -11,7 +10,6 @@ import (
 
 	"github.com/ri0n/matterleast/internal/mattermost"
 	"github.com/wailsapp/wails/v2/pkg/runtime"
-	"github.com/zalando/go-keyring"
 )
 
 const credentialService = "MatterLeast.Go"
@@ -96,38 +94,16 @@ func (d *Desktop) Restore() (*SessionInfo, error) {
 	if active := d.active(); active != nil {
 		return &active.SessionInfo, nil
 	}
-	value, err := keyring.Get(credentialService, credentialName)
-	if errors.Is(err, keyring.ErrNotFound) {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, errors.New("Не удалось открыть хранилище учётных данных")
-	}
-	var saved credentials
-	if json.Unmarshal([]byte(value), &saved) != nil || saved.Token == "" {
-		return nil, errors.New("Войдите снова, чтобы восстановить сеанс")
-	}
-	client, err := mattermost.New(saved.Server, saved.Token)
-	if err != nil {
+	index, err := accounts()
+	if err != nil || len(index.Servers) == 0 {
 		return nil, err
 	}
-	user, err := client.Me(d.ctx)
-	if err != nil {
-		return nil, err
-	}
-	if !mattermost.ValidID(user.ID) || user.ID != saved.UserID {
-		return nil, errors.New("Войдите снова, чтобы подтвердить учётную запись")
-	}
-	info := d.connect(client, user, "", saved.PAT)
-	return &info, nil
+	return d.restoreServer(index, index.Servers[0])
 }
 
 func (d *Desktop) Login(server, login, password, code, token string) (SessionInfo, error) {
 	d.auth.Lock()
 	defer d.auth.Unlock()
-	if d.active() != nil {
-		return SessionInfo{}, errors.New("Выйдите из текущей учётной записи, чтобы подключить другую")
-	}
 	token = strings.TrimSpace(token)
 	if strings.ContainsAny(token, " \t\r\n") || len(token) > 1024 {
 		return SessionInfo{}, errors.New("Проверьте токен доступа")
@@ -151,12 +127,15 @@ func (d *Desktop) Login(server, login, password, code, token string) (SessionInf
 	if !mattermost.ValidID(user.ID) {
 		return SessionInfo{}, errors.New("Не удалось проверить учётную запись")
 	}
-	saved, err := json.Marshal(credentials{client.Server(), user.ID, client.Token(), token != ""})
-	if err != nil {
-		return SessionInfo{}, errors.New("Не удалось подготовить данные сеанса")
+	index, err := accounts()
+	if err == nil {
+		err = index.save(credentials{client.Server(), user.ID, client.Token(), token != ""})
 	}
 	notice := ""
-	if err := keyring.Set(credentialService, credentialName, string(saved)); err != nil {
+	if err != nil {
+		if d.active() != nil {
+			return SessionInfo{}, err
+		}
 		notice = "Хранилище учётных данных недоступно. После перезапуска потребуется вход"
 	}
 	return d.connect(client, user, notice, token != ""), nil
@@ -169,8 +148,12 @@ func (d *Desktop) Logout(key string) error {
 	if err != nil {
 		return err
 	}
-	if err := keyring.Delete(credentialService, credentialName); err != nil && !errors.Is(err, keyring.ErrNotFound) {
-		return errors.New("Не удалось удалить сохранённый сеанс")
+	index, err := accounts()
+	if err != nil {
+		return err
+	}
+	if err := index.remove(s.Server); err != nil {
+		return err
 	}
 	if !s.personalToken {
 		if err := s.client.Logout(s.ctx); err != nil && !errors.Is(err, mattermost.StatusError(401)) {

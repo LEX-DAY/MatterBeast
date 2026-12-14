@@ -56,3 +56,23 @@
 .attachment-field textarea { resize: vertical; min-block-size: 3.75rem; }
 .attachment-footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .45rem; }
 .attachment-footer #attachment-add { display: flex; align-items: center; gap: .35rem; margin-inline-end: auto; }
+.chat { position: relative; }
+.drop-zone {
+  position: absolute;
+  inset: .9rem;
+  z-index: 5;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: .6rem;
+  padding: 1rem;
+  text-align: center;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: .45rem;
+  color: var(--accent);
+  font-size: clamp(1rem, 1.5vw, 1.35rem);
+  pointer-events: none;
+}
+.drop-zone svg { inline-size: 3.2rem; block-size: 3.2rem; }
+.drop-zone strong { font-size: clamp(1.35rem, 2.15vw, 2rem); font-weight: 600; }

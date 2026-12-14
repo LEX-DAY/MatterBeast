@@ -2,7 +2,6 @@ package main
 
 import (
 	"errors"
-	"net/url"
 	"strings"
 
 	"github.com/ri0n/matterleast/internal/deeplink"
@@ -64,6 +63,32 @@ func (d *Desktop) clearLink(request *linkRequest) {
 	d.mu.Unlock()
 }
 
+func (d *Desktop) PendingServer() (string, error) {
+	d.mu.RLock()
+	request := d.link
+	d.mu.RUnlock()
+	if request == nil || request.err != nil {
+		return "", nil
+	}
+	return d.serverForLink(request.target)
+}
+
+func (d *Desktop) serverForLink(link deeplink.Link) (string, error) {
+	if active := d.active(); active != nil && link.Matches(active.Server) {
+		return active.Server, nil
+	}
+	servers, err := d.Servers()
+	if err != nil {
+		return "", err
+	}
+	for _, server := range servers {
+		if link.Matches(server) {
+			return server, nil
+		}
+	}
+	return "", nil
+}
+
 func (s *session) resolve(link deeplink.Link) (*Destination, error) {
 	var channel mattermost.Channel
 	var post mattermost.Post
@@ -97,9 +122,22 @@ func (s *session) resolve(link deeplink.Link) (*Destination, error) {
 }
 
 func (d *Desktop) OpenURL(raw string) error {
-	u, err := url.Parse(raw)
-	if err != nil || u.Hostname() == "" || u.User != nil {
+	u, err := mattermost.ParseAddress(raw)
+	if err != nil {
 		return errors.New("Не удалось открыть ссылку")
+	}
+	if u.Scheme == "https" {
+		if link, err := deeplink.Parse(raw); err == nil {
+			server, err := d.serverForLink(link)
+			if err != nil {
+				return err
+			}
+			if server != "" {
+				d.queueLink(raw)
+				runtime.EventsEmit(d.ctx, "desktop:link")
+				return nil
+			}
+		}
 	}
 	switch u.Scheme {
 	case "mattermost":

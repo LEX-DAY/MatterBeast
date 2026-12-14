@@ -1,6 +1,7 @@
 import {avatar, button, day, element, empty, fillIcons, icon, mediaURL, time} from "./dom.js";
 import {isImage, postImage} from "./image-viewer.js";
 import {deliveryState} from "./read-state.js";
+import {linkBareAddresses} from "./links.js";
 
 const maxMessages = 1200;
 
@@ -181,6 +182,7 @@ export class Timeline {
     parsed.innerHTML = post.html;
     for (const img of parsed.content.querySelectorAll("img")) img.replaceWith(document.createTextNode(img.alt));
     renderEmojis(parsed.content, this.key, post.emojis);
+    linkBareAddresses(parsed.content);
     renderCode(parsed.content, this.actions.copy);
     for (const anchor of parsed.content.querySelectorAll("a[href]")) {
       const link = anchor.getAttribute("href");

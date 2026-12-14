@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -28,10 +29,27 @@ type Client struct {
 	token string
 }
 
+func ParseAddress(raw string) (*url.URL, error) {
+	raw = strings.TrimSpace(raw)
+	if !strings.Contains(raw, "://") {
+		raw = "https://" + raw
+	}
+	u, err := url.Parse(raw)
+	if err != nil || len(raw) > 4096 || u.Hostname() == "" || u.User != nil ||
+		strings.HasSuffix(u.Host, ":") || strings.ContainsAny(raw, "\r\n\t\\\" ") {
+		return nil, errors.New("Проверьте адрес")
+	}
+	if port := u.Port(); port != "" {
+		if number, err := strconv.ParseUint(port, 10, 16); err != nil || number == 0 {
+			return nil, errors.New("Проверьте порт сервера")
+		}
+	}
+	return u, nil
+}
+
 func New(server, token string) (*Client, error) {
-	u, err := url.Parse(strings.TrimSpace(server))
-	if err != nil || u.Hostname() == "" || u.User != nil || u.RawQuery != "" ||
-		u.ForceQuery || u.Fragment != "" || u.RawPath != "" || strings.HasSuffix(u.Host, ":") ||
+	u, err := ParseAddress(server)
+	if err != nil || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" || u.RawPath != "" ||
 		(u.Scheme != "https" && !(u.Scheme == "http" && isLoopback(u.Hostname()))) {
 		return nil, errors.New("Укажите адрес сервера HTTPS")
 	}

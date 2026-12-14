@@ -60,7 +60,7 @@ export class Workspace {
     });
   }
 
-  reset(key, userID) {
+  reset(key, userID, server) {
     this.viewer.close();
     this.key = key;
     this.userID = userID;
@@ -73,7 +73,7 @@ export class Workspace {
     this.timeline.reset(key);
     this.reads.reset(key, userID);
     this.closePanel();
-    this.drafts.reset(key);
+    this.drafts.reset(key, server, userID);
     $("workspace").classList.remove("chat-open");
     $("chat-avatar").replaceChildren();
     $("chat-title").textContent = "Переписка";

@@ -1,6 +1,7 @@
 import {$, avatar, button, element, errorText, fillIcons, personName} from "./dom.js";
 import {Workspace} from "./workspace.js";
 import {setupAppearance} from "./appearance.js";
+import {setupServers} from "./servers.js";
 
 setupAppearance();
 fillIcons();
@@ -8,6 +9,7 @@ const api = window.go?.main?.Desktop;
 const runtime = window.runtime;
 let workspace;
 let session;
+let updateServers;
 let toastTimer;
 let socketReady = false;
 let resolving = false;
@@ -35,8 +37,15 @@ async function resolveLink() {
   resolving = true;
   do {
     resolveAgain = false;
-    const active = session;
+    let active = session;
     try {
+      const server = await api.PendingServer();
+      if (active !== session) continue;
+      if (server && server !== active?.server) {
+        const info = await api.SwitchServer(server);
+        showSession(info);
+        active = info;
+      }
       const target = await api.ResolveLink(active?.key || "");
       if (target && active === session) await workspace.open(target.channel, target.postID, target.rootID);
     } catch (error) {
@@ -59,10 +68,16 @@ function connected(value) {
 }
 
 function showSession(info) {
+  for (const dialog of document.querySelectorAll("dialog[open]")) dialog.close();
+  $("person").value = "";
+  $("people-result").replaceChildren();
+  $("notice").hidden = true;
+  $("login").reset();
   session = info;
+  updateServers(info);
   $("welcome").hidden = Boolean(info);
   $("workspace").hidden = !info;
-  workspace.reset(info?.key || "", info?.user.id);
+  workspace.reset(info?.key || "", info?.user.id, info?.server);
   connected(false);
   if (!info) {
     $("login-submit").disabled = false;
@@ -73,7 +88,6 @@ function showSession(info) {
   $("identity-name").textContent = name;
   $("identity-avatar").replaceChildren(avatar(info.key, name, info.user.id));
   $("settings-server").textContent = info.server;
-  $("login").reset();
   if (info.notice) notify(info.notice);
   workspace.sidebar.sync();
   api.Connection(info.key).then(value => {
@@ -134,11 +148,9 @@ function setupDialogs() {
     const active = session;
     try {
       await api.Logout(active.key);
-      $("settings").close();
-      $("server").value = active.server;
-      $("person").value = "";
-      $("people-result").replaceChildren();
+      workspace.drafts.forget(active.server);
       showSession(null);
+      $("server").value = active.server;
     } catch (error) {
       $("settings").close();
       notify(errorText(error));
@@ -215,6 +227,12 @@ async function start() {
     return;
   }
   workspace = new Workspace(api, notify, openDeleteDialog);
+  updateServers = setupServers(api, () => session, async server => {
+    showSession(await api.SwitchServer(server));
+    await resolveLink();
+  }, server => workspace.drafts.forget(server));
+  api.Version().then(version => { $("app-version").textContent = "MatterLeast · v" + version; })
+    .catch(() => { $("app-version").textContent = "MatterLeast"; });
   setupLogin();
   setupDialogs();
   setupPostDialog();
@@ -235,7 +253,7 @@ async function start() {
     }
   });
   document.addEventListener("keydown", event => {
-    if (!session || document.querySelector("dialog[open]")) return;
+    if (!session || $("workspace").hidden || document.querySelector("dialog[open]")) return;
     if ((event.ctrlKey || event.metaKey) && event.code === "KeyF" && workspace.chat) {
       event.preventDefault();
       workspace.showSearch();

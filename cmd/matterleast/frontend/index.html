@@ -18,9 +18,9 @@
     <form id="login" class="login">
       <div class="brand-mark large" aria-hidden="true"><i data-icon="chat"></i></div>
       <h1 id="welcome-title">MatterLeast</h1>
-      <p class="login-intro">Войдите на свой сервер Mattermost</p>
+      <p id="login-intro" class="login-intro">Войдите на свой сервер Mattermost</p>
       <label for="server">Адрес сервера</label>
-      <input id="server" name="server" type="url" required placeholder="https://mattermost.example.org" autocomplete="url" spellcheck="false">
+      <input id="server" name="server" type="text" inputmode="url" required placeholder="mattermost.example.org" autocomplete="url" spellcheck="false">
       <div id="password-fields" class="login-fields">
         <label for="login-id">Логин или почта</label>
         <input id="login-id" name="login" autocomplete="username" required>
@@ -39,13 +39,18 @@
       <p id="login-note" class="notice" role="status"></p>
       <button id="login-submit" class="primary" type="submit" disabled>Войти</button>
       <button id="login-mode" class="link-button" type="button">Войти с токеном</button>
+      <button id="saved-servers" class="secondary" type="button" hidden>Выбрать сохранённый сервер</button>
+      <button id="cancel-login" class="secondary" type="button" hidden>Отмена</button>
     </form>
   </section>
 
   <div id="workspace" class="workspace" hidden>
     <a class="skip" href="#chat-title">К переписке</a>
     <aside class="sidebar" aria-labelledby="sidebar-title">
-      <div class="brand"><div class="brand-mark" aria-hidden="true"><i data-icon="chat"></i></div><strong>MatterLeast</strong></div>
+      <button id="servers-button" class="brand" type="button" aria-label="Переключить сервер" aria-haspopup="dialog">
+        <span class="brand-mark" aria-hidden="true"><i data-icon="chat"></i></span>
+        <strong id="active-server">MatterLeast</strong><i data-icon="chevron"></i>
+      </button>
       <div class="sidebar-tools">
         <div class="sidebar-heading">
           <h1 id="sidebar-title">Чаты</h1>
@@ -70,6 +75,10 @@
     </aside>
 
     <main class="chat" aria-labelledby="chat-title">
+      <div id="drop-zone" class="drop-zone" hidden>
+        <i data-icon="file"></i><strong>Перетащите сюда файлы</strong>
+        <span id="drop-detail">для отправки без сжатия</span>
+      </div>
       <header class="chat-header">
         <button id="back" class="icon-button back" aria-label="К списку чатов"><i data-icon="back"></i></button>
         <span id="chat-avatar"></span>
@@ -207,6 +216,16 @@
     </form>
   </dialog>
 
+  <dialog id="servers" aria-labelledby="servers-title">
+    <header><h2 id="servers-title">Серверы</h2><button class="icon-button" data-close aria-label="Закрыть"><i data-icon="close"></i></button></header>
+    <div class="dialog-body">
+      <div id="server-list"></div>
+      <p id="server-note" role="status" class="notice"></p>
+      <button id="retry-server" class="secondary" hidden>Войти заново</button>
+      <button id="add-server" class="primary">Добавить сервер</button>
+    </div>
+  </dialog>
+
   <dialog id="settings" aria-labelledby="settings-title">
     <header><h2 id="settings-title">Настройки</h2><button class="icon-button" data-close aria-label="Закрыть настройки"><i data-icon="close"></i></button></header>
     <form id="appearance" aria-labelledby="appearance-title">
@@ -234,8 +253,10 @@
     </form>
     <div class="dialog-body">
       <p id="settings-server" class="muted"></p>
+      <button id="manage-servers" class="secondary">Серверы и аккаунты</button>
       <button id="register" class="secondary">Открывать ссылки Mattermost в приложении</button>
       <button id="logout" class="secondary">Выйти из аккаунта</button>
+      <small id="app-version" class="muted"></small>
     </div>
   </dialog>
 

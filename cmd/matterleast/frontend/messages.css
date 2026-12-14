@@ -17,8 +17,8 @@
 .post { display: flex; align-items: flex-end; gap: .55rem; inline-size: fit-content; max-inline-size: min(90%, 50rem); scroll-margin: 1.1rem; }
 .post.own { align-self: flex-end; }
 .post > .avatar { inline-size: 1.95rem; block-size: 1.95rem; font-size: .69rem; }
-.bubble { position: relative; min-inline-size: 0; padding: .5rem .76rem .37rem; border-radius: .9rem .9rem .9rem .3rem; background: var(--surface); border: 1px solid oklch(1 0 0 / .045); }
-.own .bubble { background: var(--outgoing); border-radius: .9rem .9rem .3rem .9rem; }
+.bubble { position: relative; min-inline-size: 0; padding: .5rem .76rem .37rem; border-radius: .57rem .57rem .57rem .2rem; background: var(--surface); border: 1px solid oklch(1 0 0 / .045); }
+.own .bubble { background: var(--outgoing); border-radius: .57rem .57rem .2rem .57rem; }
 .post.highlight .bubble { border-color: var(--focus); }
 .author { color: var(--accent); font-size: .83rem; font-weight: 625; margin-block-end: .13rem; }
 .content { overflow-wrap: anywhere; }
@@ -63,7 +63,7 @@
 .empty h2 { color: var(--text); font-size: 1.15rem; font-weight: 650; }
 .empty p { max-inline-size: 32ch; }
 .composer { padding: .62rem clamp(.75rem, 2vw, 1.5rem) .8rem; border-block-start: 1px solid var(--border); background: var(--panel); }
-.compose-row { display: flex; align-items: flex-end; gap: .32rem; padding: .22rem; border-radius: .85rem; border: 1px solid var(--border); background: var(--surface); }
+.compose-row { display: flex; align-items: flex-end; gap: .32rem; padding: .22rem; border-radius: .4rem; border: 1px solid var(--border); background: var(--surface); }
 .compose-row textarea { flex: 1; background: transparent; inline-size: 100%; resize: none; padding: .64rem .35rem; min-block-size: 2.67rem; max-block-size: 8rem; field-sizing: content; }
 .compose-row textarea:focus-visible { outline: 1px solid var(--focus); outline-offset: -2px; border-radius: .35rem; }
 .compose-row .send { background: var(--raised); color: var(--text); }

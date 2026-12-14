@@ -6,6 +6,7 @@ import {MediaPicker} from "./media-picker.js";
 import {AttachmentTiles, editAttachment, selectAttachments, uploadAttachments} from "./attachments.js";
 import {AttachmentDialog} from "./attachment-dialog.js";
 import {bindFormat, insideCodeFence} from "./format.js";
+import {bindFileDrop} from "./drop.js";
 
 export class Drafts {
   constructor(api, target, notify, sent) {
@@ -14,12 +15,14 @@ export class Drafts {
     this.notify = notify;
     this.sent = sent;
     this.drafts = new Map();
+    this.accounts = new Map();
     this.picker = new MediaPicker(api, this);
     this.editor = new ImageEditor();
     this.attachments = new AttachmentDialog(this.editor);
     this.tiles = ["composer", "reply"].map(id => new AttachmentTiles($(id).querySelector(".attachments")));
     this.bind($("composer"), $("draft"), false);
     this.bind($("reply"), $("reply-draft"), true);
+    bindFileDrop(this);
     this.receipt = element("label", "receipt-option");
     this.receipt.title = "Запрос подтверждения отправляет сообщение с отметкой «Важное»";
     this.receiptInput = element("input");
@@ -45,10 +48,19 @@ export class Drafts {
     };
   }
 
-  reset(key) {
+  forget(server) {
+    this.accounts.delete(server);
+  }
+
+  reset(key, server, userID) {
     this.picker.reset();
     this.closeAttachments();
-    this.drafts.clear();
+    const saved = this.accounts.get(server);
+    this.drafts = saved && saved.userID === userID ? saved.drafts : new Map();
+    if (key) this.accounts.set(server, {userID, drafts: this.drafts});
+    for (const [id, draft] of this.drafts) {
+      this.drafts.set(id, {...draft, key, sending: false});
+    }
     this.receipt.hidden = true;
     if (key) {
       this.picker.prepare();

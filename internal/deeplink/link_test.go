@@ -12,6 +12,8 @@ func TestParseAndMatch(t *testing.T) {
 		match                           bool
 	}{
 		{"direct", "mattermost://chat.example.org/team/messages/@alex.d", "https://chat.example.org", "messages", "@alex.d", true},
+		{"web", "https://chat.example.org/team/messages/@alex", "https://chat.example.org", "messages", "@alex", true},
+		{"bare", "chat.example.org:8443/mm/team/channels/general", "https://chat.example.org:8443/mm", "channels", "general", true},
 		{"encoded direct with base", "mattermost://CHAT.EXAMPLE.ORG:443/mm/team/messages/%40alex.d", "https://chat.example.org/mm", "messages", "@alex.d", true},
 		{"named channel", "mattermost://chat.example.org/team/channels/town-square", "https://chat.example.org", "channels", "town-square", true},
 		{"subdirectory permalink", "mattermost://chat.example.org/mm/team/pl/" + post, "https://chat.example.org/mm", "pl", post, true},
@@ -33,7 +35,9 @@ func TestParseAndMatch(t *testing.T) {
 
 func TestRejectMalformedLinks(t *testing.T) {
 	for _, raw := range []string{
-		"https://chat.example.org/team/messages/@alex",
+		"http://chat.example.org/team/messages/@alex",
+		"file://chat.example.org/team/messages/@alex",
+		"chat.example.org:70000/team/messages/@alex",
 		"mattermost://spoof@chat.example.org/team/messages/@alex",
 		"mattermost://chat.example.org/team/messages/@alex%2fother",
 		"mattermost://chat.example.org/team/messages/@..",

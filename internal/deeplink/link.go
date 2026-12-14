@@ -9,11 +9,12 @@ import (
 )
 
 type Link struct {
-	Host string
-	Base string
-	Team string
-	Kind string
-	Name string
+	Scheme string
+	Host   string
+	Base   string
+	Team   string
+	Kind   string
+	Name   string
 }
 
 var errLink = errors.New("Не удалось разобрать ссылку Mattermost")
@@ -22,9 +23,8 @@ func Parse(raw string) (Link, error) {
 	if len(raw) > 2048 || strings.ContainsAny(raw, " \\\"\r\n\t") {
 		return Link{}, errLink
 	}
-	u, err := url.Parse(raw)
-	if err != nil || u.Scheme != "mattermost" || u.Hostname() == "" || u.User != nil ||
-		u.Opaque != "" || strings.HasSuffix(u.Host, ":") {
+	u, err := mattermost.ParseAddress(raw)
+	if err != nil || (u.Scheme != "mattermost" && u.Scheme != "https") {
 		return Link{}, errLink
 	}
 	parts := strings.Split(strings.TrimSuffix(strings.TrimPrefix(u.EscapedPath(), "/"), "/"), "/")
@@ -40,7 +40,7 @@ func Parse(raw string) (Link, error) {
 	}
 	kind, name := parts[len(parts)-2], parts[len(parts)-1]
 	prefix := parts[:len(parts)-2]
-	link := Link{Host: strings.ToLower(u.Host), Kind: kind, Name: name}
+	link := Link{Scheme: u.Scheme, Host: strings.ToLower(u.Host), Kind: kind, Name: name}
 	switch kind {
 	case "messages", "channels":
 		if len(prefix) == 0 || !mattermost.ValidName(prefix[len(prefix)-1]) {
@@ -70,7 +70,7 @@ func Parse(raw string) (Link, error) {
 
 func (l Link) Matches(server string) bool {
 	u, err := url.Parse(server)
-	if err != nil {
+	if err != nil || (l.Scheme == "https" && u.Scheme != "https") {
 		return false
 	}
 	host := l.Host
@@ -92,8 +92,10 @@ func Argument(args []string) string {
 	if len(args) == 2 && args[0] == "--open-link" {
 		return args[1]
 	}
-	if len(args) == 1 && strings.HasPrefix(strings.ToLower(args[0]), "mattermost:") {
-		return args[0]
+	if len(args) == 1 {
+		if _, err := Parse(args[0]); err == nil || strings.HasPrefix(strings.ToLower(args[0]), "mattermost:") {
+			return args[0]
+		}
 	}
 	return ""
 }

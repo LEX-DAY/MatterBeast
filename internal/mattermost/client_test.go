@@ -8,6 +8,20 @@ import (
 	"testing"
 )
 
+func TestServerAddress(t *testing.T) {
+	for _, input := range []string{"chat.example.org:443/base/", "https://CHAT.example.org/base", " chat.example.org/base "} {
+		c, err := New(input, "")
+		if err != nil || c.Server() != "https://chat.example.org/base" {
+			t.Errorf("failed to normalize %q: %v", input, err)
+		}
+	}
+	for _, input := range []string{"", "//example.org", "http://example.org", "ftp://example.org", "user@example.org", "example.org:0", "example.org:65536", "example.org/../api", "example.org?bad", "ex ample.org"} {
+		if _, err := New(input, ""); err == nil {
+			t.Errorf("accepted %q", input)
+		}
+	}
+}
+
 func TestCredentialsNeverFollowRedirect(t *testing.T) {
 	other := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		t.Error("client must not follow redirects")

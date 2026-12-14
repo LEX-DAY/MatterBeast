@@ -42,7 +42,6 @@ func main() {
 		Bind:                     []interface{}{app},
 		Windows:                  &windows.Options{Theme: windows.Dark, DisableWindowIcon: true},
 		Mac:                      &mac.Options{OnUrlOpen: app.launchLink},
-		DragAndDrop:              &options.DragAndDrop{DisableWebViewDrop: true},
 		EnableDefaultContextMenu: true,
 		OnStartup:                app.start,
 		OnShutdown:               func(context.Context) { app.stop() },
