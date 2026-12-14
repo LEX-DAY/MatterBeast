@@ -26,6 +26,8 @@ Run `go test ./...` and `node --test tests/wails/*.test.mjs` from the repository
 
 `cmd/matterleast/wails.json` supplies the product version for Settings, Windows executable and installer metadata, and CI artifact names. Run `./scripts/bump-version.ps1 -Part patch` from PowerShell to advance the patch number. The other supported increments are `minor` and `major`. Update [the changelog](../CHANGELOG.md) with the change. Git tags follow `vMAJOR.MINOR.PATCH`. The script only edits the local version file.
 
+The macOS build checks both slices of the universal executable. Pass the binary path before `-verify_arch arm64 x86_64` because Apple lipo treats every subsequent argument as an architecture.
+
 ## Desktop layout
 
 The settings gear below the chat list opens Appearance. The dark, light and system themes, accent color, message size and compact chat rows take effect immediately. The WebView stores only these preferences under `matterleast.appearance.v1` for the local app profile, independently of the signed-in account. Reset restores the dark theme, blue accent, 15 px text and regular row spacing.
