@@ -95,7 +95,8 @@ export function setupPostActions(timeline) {
     popup.hidden = false;
     const box = row.querySelector(".bubble").getBoundingClientRect();
     const x = context?.clientX || (post.own ? box.right - popup.offsetWidth : box.left);
-    const y = context?.clientY || (box.top > popup.offsetHeight + 8 ? box.top - popup.offsetHeight + 4 : box.bottom - 4);
+    const edge = box.top > popup.offsetHeight + 8 ? box.top - popup.offsetHeight + 4 : box.bottom - 4;
+    const y = context?.clientY || edge;
     popup.style.left = Math.max(6, Math.min(innerWidth - popup.offsetWidth - 6, x)) + "px";
     popup.style.top = Math.max(6, Math.min(innerHeight - popup.offsetHeight - 6, y)) + "px";
     if (context) popup.querySelector("button").focus({preventScroll:true});

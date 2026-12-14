@@ -87,4 +87,4 @@
 .profile-items { display: flex; flex-wrap: wrap; gap: .25rem; align-items: center; }
 .profile-items > :not(.profile-image) { inline-size: 100%; }
 .profile-image { inline-size: calc((100% - .5rem) / 3); aspect-ratio: 1; padding: 0; background: var(--canvas); }
-.profile-image .file-preview { inline-size: 100%; block-size: 100%; max-block-size: none; object-fit: contain; }
+.profile-image .file-preview { inline-size: 100%; block-size: 100%; max-block-size: none; max-inline-size: 100%; object-fit: contain; }

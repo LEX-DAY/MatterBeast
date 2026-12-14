@@ -16,8 +16,9 @@ export function postImage(key, file, full = false, onError) {
   const original = mediaURL("image", key, file.id);
   const still = mediaURL("thumbnail", key, file.id);
   if (!full && file.width > 0 && file.height > 0) {
-    image.width = Math.min(file.width, 540);
-    image.height = Math.max(1, Math.round(image.width * file.height / file.width));
+    image.width = file.width;
+    image.height = file.height;
+    image.style.setProperty("--image-ratio", file.width / file.height);
   }
   if (!isGIF(file)) {
     image.src = full ? original : mediaURL("preview", key, file.id);

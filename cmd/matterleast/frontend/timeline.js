@@ -1,5 +1,5 @@
 import {avatar, button, day, element, empty, fillIcons, icon, mediaURL, time} from "./dom.js";
-import {isImage, postImage} from "./image-viewer.js";
+import {isImage, isGIF, postImage} from "./image-viewer.js";
 import {deliveryState} from "./read-state.js";
 import {linkBareAddresses} from "./links.js";
 import {reactionList, setupPostActions} from "./post-actions.js";
@@ -216,7 +216,10 @@ export class Timeline {
       row.append(profile);
     }
     const bubble = element("div", "bubble");
-    if (!post.own) bubble.append(button(post.author, "author", () => this.actions.profile(post.avatar)));
+    const pictureOnly = post.files?.length === 1 && isImage(post.files[0]) && !isGIF(post.files[0]) &&
+      !content.hasChildNodes() && !post.reactions?.length && !post.requestedAck;
+    if (pictureOnly) bubble.classList.add("picture-only");
+    if (!post.own && !pictureOnly) bubble.append(button(post.author, "author", () => this.actions.profile(post.avatar)));
     if (content.hasChildNodes()) bubble.append(content);
     if (post.files?.length) {
       const files = element("div", "post-files");
@@ -269,6 +272,7 @@ export class Timeline {
     if (isImage(file)) {
       const open = button("Открыть " + file.name, "file-open", () => this.actions.view(file), "", true);
       const {image, toggle} = postImage(this.key, file, false, () => {
+        item.closest(".bubble")?.classList.remove("picture-only");
         item.replaceChildren(download());
         fillIcons(item);
       });

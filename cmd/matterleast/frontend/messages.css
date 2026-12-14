@@ -54,7 +54,28 @@
 .file-chip i svg { inline-size: 1rem; block-size: 1rem; }
 .post-file { display: grid; grid-template-columns: minmax(0,1fr); min-inline-size: 0; justify-items: start; gap: .3rem; max-inline-size: 100%; }
 .file-open { display: block; min-inline-size: 0; max-inline-size: 100%; padding: 0; border-radius: .55rem; background: var(--canvas); cursor: zoom-in; }
-.file-preview { display: block; block-size: auto; max-block-size: min(38rem, 62dvh); max-inline-size: min(36rem, 100%); border-radius: inherit; object-fit: contain; }
+.file-preview {
+  --max-image-height: min(38rem, 62dvh);
+  display: block;
+  block-size: auto;
+  max-block-size: var(--max-image-height);
+  max-inline-size: min(36rem, 100%, calc(var(--max-image-height) * var(--image-ratio, 10)));
+  border-radius: inherit;
+  object-fit: contain;
+}
+.bubble.picture-only:has(.file-open) { padding: 0; border: 0; background: transparent; }
+.picture-only .post-files { margin: 0; }
+.picture-only .post-meta {
+  position: absolute;
+  inset: auto .45rem .45rem auto;
+  color: white;
+  padding: .08rem .4rem;
+  background: rgb(0 0 0 / 58%);
+  border-radius: .5rem;
+}
+.picture-only .post-meta svg { color: white; }
+.picture-only .post-actions button { min-block-size: 1.3rem; min-inline-size: 1.3rem; }
+.picture-only .post-actions button:hover { background: rgb(255 255 255 / 20%); }
 .inline-emoji { inline-size: 1.25em; block-size: 1.25em; object-fit: contain; vertical-align: -.23em; }
 .timeline .empty { block-size: 100%; }
 .empty { display: grid; justify-items: center; align-content: center; gap: .35rem; padding: 1rem; text-align: center; color: var(--muted); }
