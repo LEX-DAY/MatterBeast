@@ -2,10 +2,10 @@ name: Wails desktop
 
 on:
   pull_request:
-    paths: ['cmd/matterleast/**', 'internal/**', 'go.mod', 'go.sum', 'resources/matterleast.ico', 'scripts/build-wails-windows.ps1', '.github/workflows/wails-desktop.yml']
+    paths: ['cmd/matterleast/**', 'internal/**', 'tests/wails/**', 'go.mod', 'go.sum', 'resources/matterleast.ico', 'scripts/build-wails-windows.ps1', '.github/workflows/wails-desktop.yml']
   push:
     branches: [master]
-    paths: ['cmd/matterleast/**', 'internal/**', 'go.mod', 'go.sum', 'resources/matterleast.ico', 'scripts/build-wails-windows.ps1', '.github/workflows/wails-desktop.yml']
+    paths: ['cmd/matterleast/**', 'internal/**', 'tests/wails/**', 'go.mod', 'go.sum', 'resources/matterleast.ico', 'scripts/build-wails-windows.ps1', '.github/workflows/wails-desktop.yml']
   workflow_dispatch:
 
 permissions:
@@ -37,6 +37,20 @@ jobs:
             artifact: matterleast-macos-universal
     steps:
       - uses: actions/checkout@v4
+      - name: Read desktop version
+        id: version
+        shell: pwsh
+        run: |
+          $version = (Get-Content -LiteralPath cmd/matterleast/wails.json -Raw | ConvertFrom-Json).info.productVersion
+          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid version' }
+          "value=$version" >> $env:GITHUB_OUTPUT
+      - uses: actions/setup-node@v4
+        if: matrix.platform == 'linux/amd64'
+        with:
+          node-version: 24
+      - name: Test frontend
+        if: matrix.platform == 'linux/amd64'
+        run: node --test tests/wails/*.test.mjs
       - uses: actions/setup-go@v6
         with:
           go-version-file: go.mod
@@ -94,6 +108,6 @@ jobs:
           esac
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.artifact }}
+          name: ${{ matrix.artifact }}-v${{ steps.version.outputs.value }}
           path: build/distribution/
           if-no-files-found: error

@@ -14,6 +14,7 @@ VIAddVersionKey "ProductName" "${INFO_PRODUCTNAME}"
 VIAddVersionKey "CompanyName" "${INFO_COMPANYNAME}"
 VIAddVersionKey "FileDescription" "MatterLeast Installer"
 VIAddVersionKey "FileVersion" "${INFO_PRODUCTVERSION}"
+VIAddVersionKey "ProductVersion" "${INFO_PRODUCTVERSION}"
 
 !define MUI_ICON "..\icon.ico"
 !define MUI_UNICON "..\icon.ico"

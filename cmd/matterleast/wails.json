@@ -7,7 +7,7 @@
   "info": {
     "companyName": "MatterLeast",
     "productName": "MatterLeast",
-    "productVersion": "0.1.0",
+    "productVersion": "0.2.0",
     "protocols": [
       {
         "scheme": "mattermost",

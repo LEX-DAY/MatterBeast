@@ -20,7 +20,11 @@ Add Go's binary directory to PATH or run the CLI by its full path. The frontend 
 
 The Windows installer defaults to `%LOCALAPPDATA%\Programs\MatterLeast Go`. It installs for the current Windows user, adds shortcuts to the desktop and Start menu and registers `mattermost://` to the installed executable. Uninstall deletes the shortcuts and Go program files and only removes that protocol registration if it still points at this install. Linux downloads require GTK 3, WebKitGTK 4.1 and a desktop D-Bus session. Session restoration uses the desktop Secret Service on Linux. The CI macOS bundle is for testing and carries no Developer ID signature or notarization. [Wails installer](https://v2.wails.io/docs/next/guides/windows-installer/) · [Linux WebKit dependencies](https://v2.wails.io/docs/guides/linux-distro-support/)
 
-Run `go test ./...` and `node --test tests/wails/*.test.mjs` from the repository root. Add `-tags webkit2_41` on Linux for Go tests. The [Wails desktop workflow](../.github/workflows/wails-desktop.yml) tests and packages Windows x64/ARM64, Linux x64/ARM64 and macOS Universal. Qt distribution workflows continue to build the Qt client.
+Run `go test ./...` and `node --test tests/wails/*.test.mjs` from the repository root. Add `-tags webkit2_41` on Linux for Go tests. The [Wails desktop workflow](../.github/workflows/wails-desktop.yml) tests and packages Windows x64/ARM64, Linux x64/ARM64 and macOS Universal.
+
+## Versioning
+
+`cmd/matterleast/wails.json` supplies the product version for Settings, Windows executable and installer metadata, and CI artifact names. Run `./scripts/bump-version.ps1 -Part patch` from PowerShell to advance the patch number. The other supported increments are `minor` and `major`. Update [the changelog](../CHANGELOG.md) with the change. Git tags follow `vMAJOR.MINOR.PATCH`. The script only edits the local version file.
 
 ## Desktop layout
 
@@ -37,6 +41,8 @@ The history fetches older pages when the viewport approaches the first loaded me
 To check the layout, open an account with enough chats to overflow the sidebar and select a conversation with a full page of history. Scroll both panes and resize to the compact view. Verify that the account footer and composer stay in view when their panes are active.
 
 ## Clipboard and media picker
+
+Drop local files on an open conversation, a thread reply area or the attachment editor. The WebView supplies file objects to the same selection and validation path as the attachment picker. Files remain local until the user sends or saves the message. Directories are ignored. The client accepts up to ten files of 50 MiB each and preserves the original bytes unless an image is edited.
 
 After sign-in the picker prepares the first 60 Unicode tiles during idle time. Reopening preserves the unfiltered grid and scroll offset. Unicode tiles insert into the currently active composer. Server results stay bound to the exact draft and can be reused for 45 seconds. Switching drafts, changing the query or signing out prevents stale server results from being inserted. The idle task never requests server media.
 
@@ -69,12 +75,12 @@ Use the search button in the chat header or press Ctrl+F. The client sends the q
 - **macOS.** Move the app bundle to Applications and open it once. Launch Services reads its `mattermost` handler from the bundle metadata.
 - For a direct message use `mattermost://mattermost.example.org/team/messages/@alex.d`. The app also accepts channel names in `/team/channels/name`, channel IDs in `/team/messages/id` and post permalinks in `/pl/id` or `/team/pl/id`. Include the server base path when Mattermost is hosted in a subdirectory.
 
-Wails delivers a second launch to the running window. If the user is signed out or signed into a different server, the app holds the link until the next successful sign-in. Only the currently authenticated origin and base path may resolve links. The Go client creates or finds a direct conversation by asking the configured server to resolve the username and return the conversation for the authenticated user. Deep links never supply a server address to the login form or an API request.
+Wails delivers a second launch to the running window. A pending link can select a saved server by matching the full host, port and base path. The app verifies the saved identity before switching. Unknown links cannot create accounts or supply API origins. Inside messages and on the command line the client also accepts `https://chat.example.org/team/messages/@alex.d` and `chat.example.org/team/messages/@alex.d`. The system-wide handler remains limited to `mattermost://`. Other web links use the default browser.
 
 ## Session and parity
 
-The Go build currently holds one active account. It stores its token in the system credential store under a separate service name and verifies the saved user ID before restoration. The webview receives message content and a session identifier for the Go bridge. Server tokens and passwords do not cross into message rendering. HTTP uses system TLS trust, with plaintext HTTP allowed for loopback fixtures, and does not forward credentials on redirects.
+The server menu above the sidebar and in Settings manages one saved account per normalized server URL. HTTPS is the default when the scheme is omitted. Each token lives in a separate system keyring record. On upgrade the original session is copied to its server-specific entry before the old record becomes the index. The index lists the most recently selected server first. Only the active account owns a WebSocket and live notifications. The app verifies the saved user ID before replacing that session, cancels the previous session and issues a new bridge key. Drafts are held in memory per server and user. Logout affects only the active server. Forgetting an inactive server removes its local credentials and drafts. HTTP uses system TLS trust, with plaintext HTTP allowed for loopback fixtures, and does not forward credentials on redirects.
 
 The Go build supports channels, direct and group messages, sidebar filters and favorites, history pagination, threads, pinned messages, editing and deleting messages, and upload/download. Live updates reconnect over WebSocket and use periodic HTTP refresh while disconnected. Attachments are selected and saved through the platform dialog. The send action leaves the draft in place when the server does not confirm the request.
 
-The Qt client remains available for multi-account workspaces, SSO, offline cache, posts and thread follow queues, rich notifications, calls/plugins, Android, and the existing installer and updater. The Go client uses a separate login and does not migrate Qt settings.
+The Go client uses a separate login and does not migrate Qt settings.
