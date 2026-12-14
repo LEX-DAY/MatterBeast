@@ -128,6 +128,17 @@ func (c *Client) EmojiImage(ctx context.Context, id string) ([]byte, string, err
 	return c.raster(ctx, "/emoji/"+id+"/image", 2<<20)
 }
 
+func (c *Client) FilePreview(ctx context.Context, id string) ([]byte, string, error) {
+	if !ValidID(id) {
+		return nil, "", errInvalid
+	}
+	data, kind, err := c.raster(ctx, "/files/"+id+"/preview", MaxMedia)
+	if errors.Is(err, StatusError(http.StatusNotFound)) {
+		return c.FileImage(ctx, id, false)
+	}
+	return data, kind, err
+}
+
 func (c *Client) FileImage(ctx context.Context, id string, thumbnail bool) ([]byte, string, error) {
 	if !ValidID(id) {
 		return nil, "", errInvalid

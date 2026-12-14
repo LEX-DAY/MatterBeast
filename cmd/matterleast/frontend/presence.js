@@ -1,18 +1,19 @@
 import {$} from "./dom.js";
+import {StatusTips, statusLabels} from "./status-tips.js";
 
-const labels = new Map([
-  ["online", "В сети"], ["away", "Отошёл"], ["dnd", "Не беспокоить"], ["offline", "Не в сети"],
-]);
 const ttl = 30000;
 
 export class Presence {
   constructor(api, changed) {
     this.api = api;
     this.changed = changed;
+    this.tips = new StatusTips(this);
     this.reset("");
   }
 
-  reset(key) {
+  reset(key, userID) {
+    this.userID = userID;
+    this.tips.reset();
     clearTimeout(this.timer);
     this.key = key;
     this.entries = new Map();
@@ -21,7 +22,7 @@ export class Presence {
   }
 
   watch(ids) {
-    this.watched = [...new Set(ids.filter(Boolean))];
+    this.watched = [...new Set([this.userID, ...ids].filter(Boolean))];
     clearTimeout(this.timer);
     this.timer = setTimeout(() => this.refresh(), 180);
   }
@@ -29,7 +30,10 @@ export class Presence {
   update(id, state) {
     const previous = this.entries.get(id)?.state;
     this.entries.set(id, {state, at: Date.now()});
-    if (previous !== state) this.changed(id);
+    if (previous !== state) {
+      this.changed(id);
+      this.tips.update(id);
+    }
   }
 
   receive(id, state) {
@@ -65,12 +69,13 @@ export class Presence {
     if (!avatar || !label) return;
     const state = this.entries.get(id)?.state || "";
     avatar.dataset.presence = state;
-    label.textContent = labels.get(state) || "";
+    label.textContent = statusLabels[state] || "";
     label.hidden = !state;
-    avatar.title = label.textContent;
+    if (id) avatar.dataset.statusUser = id;
   }
 
   header(chat) {
+    this.tips.attach($("chat-title"), chat?.peer, chat?.statusNote);
     this.paint(chat?.peer, $("chat-avatar").firstElementChild, $("chat-presence"));
   }
 }

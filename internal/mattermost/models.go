@@ -2,12 +2,19 @@ package mattermost
 
 import "strings"
 
+type UserProps struct {
+	CustomStatus string `json:"customStatus"`
+}
+
 type User struct {
-	ID        string `json:"id"`
-	Username  string `json:"username"`
-	Nickname  string `json:"nickname"`
-	FirstName string `json:"first_name"`
-	LastName  string `json:"last_name"`
+	Props     *UserProps `json:"props,omitempty"`
+	ID        string     `json:"id"`
+	Username  string     `json:"username"`
+	Position  string     `json:"position"`
+	Email     string     `json:"email"`
+	Nickname  string     `json:"nickname"`
+	FirstName string     `json:"first_name"`
+	LastName  string     `json:"last_name"`
 }
 
 func (u User) Label() string {
@@ -45,6 +52,8 @@ type Membership struct {
 	ReadRoots    int    `json:"msg_count_root"`
 	MentionCount int    `json:"mention_count"`
 	Notify       struct {
+		Desktop    string `json:"desktop"`
+		Sound      string `json:"desktop_sound"`
 		MarkUnread string `json:"mark_unread"`
 	} `json:"notify_props"`
 }
@@ -69,9 +78,10 @@ type Post struct {
 	FileIDs    []string `json:"file_ids"`
 	Pinned     bool     `json:"is_pinned"`
 	Metadata   struct {
-		Files    []File  `json:"files"`
-		Emojis   []Emoji `json:"emojis"`
-		Priority struct {
+		Files     []File     `json:"files"`
+		Reactions []Reaction `json:"reactions"`
+		Emojis    []Emoji    `json:"emojis"`
+		Priority  struct {
 			RequestedAck bool `json:"requested_ack"`
 		} `json:"priority"`
 		Acknowledgements []Acknowledgement `json:"acknowledgements"`
@@ -86,6 +96,8 @@ type Acknowledgement struct {
 type File struct {
 	ID        string `json:"id"`
 	Name      string `json:"name"`
+	Width     int    `json:"width"`
+	Height    int    `json:"height"`
 	Size      int64  `json:"size"`
 	MimeType  string `json:"mime_type"`
 	Extension string `json:"extension"`

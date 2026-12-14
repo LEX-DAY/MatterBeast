@@ -88,20 +88,26 @@
 .attachment-action svg { inline-size: 1rem; block-size: 1rem; }
 
 .image-dialog {
-  inline-size: min(63rem, calc(100vw - 2rem));
-  max-block-size: calc(100dvh - 2rem);
+  inline-size: fit-content;
+  max-inline-size: calc(100vw - 1rem);
+  max-block-size: calc(100dvh - 1rem);
 }
-.image-dialog h2 { min-inline-size: 0; overflow-wrap: anywhere; }
+.image-dialog h2 { min-inline-size: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.image-dialog .dialog-body { padding: .55rem; gap: .4rem; }
 .viewer-preview {
-  display: grid;
-  place-items: center;
-  min-inline-size: 0;
+  display: flex;
+  overflow: auto;
+  overscroll-behavior: contain;
+  max-inline-size: calc(100vw - 2.5rem);
+  max-block-size: calc(100dvh - 11rem);
   background: var(--canvas);
-  border-radius: .55rem;
 }
-.viewer-image { display: block; max-inline-size: 100%; block-size: auto; max-block-size: 70dvh; object-fit: contain; }
+.viewer-image { display: block; flex: none; margin: auto; user-select: none; }
+.viewer-preview.zoomed { cursor: grab; }
+.viewer-preview.zoomed:active { cursor: grabbing; }
 .image-actions { flex-wrap: wrap; }
-#viewer-actions { justify-content: flex-end; }
+#viewer-actions { justify-content: flex-end; align-items: center; gap: .4rem; }
+#viewer-actions button { padding: .35rem .55rem; min-block-size: 2rem; }
 
 @media (max-width: 930px) {
   .media-panel {

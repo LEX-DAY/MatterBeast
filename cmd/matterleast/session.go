@@ -21,6 +21,7 @@ type Desktop struct {
 	ctx     context.Context
 	session *session
 	link    *linkRequest
+	alerts  notificationService
 }
 
 type session struct {

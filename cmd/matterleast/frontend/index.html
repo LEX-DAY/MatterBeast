@@ -4,20 +4,21 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
-  <title>MatterLeast</title>
+  <title>MatterBeast</title>
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="messages.css">
   <link rel="stylesheet" href="media.css">
   <link rel="stylesheet" href="image-editor.css">
   <link rel="stylesheet" href="attachments.css">
   <link rel="stylesheet" href="appearance.css">
+  <link rel="stylesheet" href="social.css">
   <script type="module" src="app.js"></script>
 </head>
 <body>
   <section id="welcome" class="welcome" aria-labelledby="welcome-title">
     <form id="login" class="login">
-      <div class="brand-mark large" aria-hidden="true"><i data-icon="chat"></i></div>
-      <h1 id="welcome-title">MatterLeast</h1>
+      <div class="brand-mark large" aria-hidden="true"><img src="logo.png" alt=""></div>
+      <h1 id="welcome-title">MatterBeast</h1>
       <p id="login-intro" class="login-intro">Войдите на свой сервер Mattermost</p>
       <label for="server">Адрес сервера</label>
       <input id="server" name="server" type="text" inputmode="url" required placeholder="mattermost.example.org" autocomplete="url" spellcheck="false">
@@ -48,8 +49,8 @@
     <a class="skip" href="#chat-title">К переписке</a>
     <aside class="sidebar" aria-labelledby="sidebar-title">
       <button id="servers-button" class="brand" type="button" aria-label="Переключить сервер" aria-haspopup="dialog">
-        <span class="brand-mark" aria-hidden="true"><i data-icon="chat"></i></span>
-        <strong id="active-server">MatterLeast</strong><i data-icon="chevron"></i>
+        <span class="brand-mark" aria-hidden="true"><img src="logo.png" alt=""></span>
+        <strong id="active-server">MatterBeast</strong><i data-icon="chevron"></i>
       </button>
       <div class="sidebar-tools">
         <div class="sidebar-heading">
@@ -67,8 +68,12 @@
         </div>
       </div>
       <nav id="chat-list" class="chat-list" aria-label="Список чатов" aria-busy="true"></nav>
+      <div id="update-banner" hidden>
+        <button id="show-update" class="link-button"><span id="update-label"></span> · Скачать</button>
+        <button id="hide-update" class="icon-button" aria-label="Напомнить позже"><i data-icon="close"></i></button>
+      </div>
       <footer class="identity">
-        <span id="identity-avatar"></span>
+        <button id="identity-avatar" class="avatar-button" aria-label="Мой профиль"></button>
         <div class="identity-text"><strong id="identity-name"></strong><small id="identity-state"></small></div>
         <button id="settings-button" class="icon-button" aria-label="Открыть настройки" title="Настройки"><i data-icon="settings"></i></button>
       </footer>
@@ -81,8 +86,11 @@
       </div>
       <header class="chat-header">
         <button id="back" class="icon-button back" aria-label="К списку чатов"><i data-icon="back"></i></button>
-        <span id="chat-avatar"></span>
-        <div class="chat-heading"><h2 id="chat-title" tabindex="-1">Переписка</h2><p><span id="chat-subtitle"></span><span id="chat-presence" hidden></span></p></div>
+        <button id="chat-info" aria-haspopup="dialog" title="О чате" disabled>
+          <span id="chat-avatar"></span>
+          <span class="chat-heading"><strong id="chat-title" tabindex="-1">Переписка</strong><span class="chat-detail"><span id="chat-subtitle"></span><span id="chat-presence" hidden></span></span></span>
+        </button>
+        <button id="mute-chat" class="icon-button" aria-haspopup="dialog" aria-label="Уведомления чата" hidden></button>
         <button id="search-chat-button" class="icon-button" aria-label="Поиск сообщений в чате" title="Поиск сообщений (Ctrl+F)" aria-controls="drawer" aria-expanded="false" hidden><i data-icon="search"></i></button>
         <button id="pins-button" class="icon-button" aria-label="Закреплённые сообщения" title="Закреплённые сообщения" hidden><i data-icon="pin"></i></button>
       </header>
@@ -226,6 +234,46 @@
     </div>
   </dialog>
 
+  <dialog id="reaction-picker" aria-labelledby="reaction-title">
+    <header>
+      <h2 id="reaction-title">Добавить реакцию</h2>
+      <button id="edit-reactions" class="link-button">Изменить</button>
+      <button class="icon-button" data-close aria-label="Закрыть"><i data-icon="close"></i></button>
+    </header>
+    <div id="reaction-edit" hidden>
+      <div id="reaction-order" aria-label="Быстрые реакции"></div>
+      <div class="order-tools">
+        <button id="move-left" class="icon-button" aria-label="Переместить влево" title="Переместить влево"><i data-icon="back"></i></button>
+        <button id="move-right" class="icon-button" aria-label="Переместить вправо" title="Переместить вправо"><i data-icon="back"></i></button>
+        <button id="remove-quick" class="icon-button" aria-label="Убрать реакцию" title="Убрать реакцию"><i data-icon="trash"></i></button>
+        <button id="reset-quick" class="link-button">По умолчанию</button>
+      </div>
+    </div>
+    <div class="media-filters">
+      <button data-emoji-kind="emoji">Стандартные</button>
+      <button data-emoji-kind="custom">Серверные</button>
+    </div>
+    <label class="search media-search"><i data-icon="search"></i><input id="reaction-query" type="search" placeholder="Поиск эмодзи" aria-label="Поиск эмодзи" autocomplete="off"></label>
+    <div id="reaction-state" class="media-status" role="status"></div>
+    <div id="reaction-scroll" class="media-scroll"><div class="media-items" id="reaction-results"></div></div>
+  </dialog>
+
+  <dialog id="profile" aria-labelledby="profile-title">
+    <header><h2 id="profile-title">Профиль</h2><button class="icon-button" data-close aria-label="Закрыть"><i data-icon="close"></i></button></header>
+    <div id="profile-body" class="dialog-body"></div>
+  </dialog>
+  <dialog id="mute-dialog" aria-labelledby="mute-title">
+    <header><h2 id="mute-title">Уведомления чата</h2><button class="icon-button" data-close aria-label="Закрыть"><i data-icon="close"></i></button></header>
+    <div class="dialog-body">
+      <strong id="mute-name"></strong>
+      <button class="primary" data-mute="0" id="unmute">Включить уведомления</button>
+      <button class="menu-action" data-mute="1">Отключить на час</button>
+      <button class="menu-action" data-mute="8">Отключить на 8 часов</button>
+      <button class="menu-action" data-mute="24">Отключить на сутки</button>
+      <button class="menu-action" data-mute="-1">Отключить навсегда</button>
+      <small class="muted">Только на этом устройстве. Счётчик непрочитанных сохранится.</small>
+    </div>
+  </dialog>
   <dialog id="settings" aria-labelledby="settings-title">
     <header><h2 id="settings-title">Настройки</h2><button class="icon-button" data-close aria-label="Закрыть настройки"><i data-icon="close"></i></button></header>
     <form id="appearance" aria-labelledby="appearance-title">
@@ -251,11 +299,30 @@
       <label class="compact-option"><input id="compact-chats" name="compact" type="checkbox">Компактный список чатов</label>
       <p class="notice error" id="appearance-note" role="status"></p>
     </form>
+    <section id="notifications" class="dialog-body" aria-labelledby="sound-mode-label">
+      <div class="appearance-heading">
+        <h3 id="sound-mode-label">Уведомления и звук</h3>
+        <button class="link-button" id="test-alert">Проверить</button>
+      </div>
+      <select id="sound-mode" aria-labelledby="sound-mode-label">
+        <option value="sound">Со звуком</option>
+        <option value="important">Звук в чатах и при упоминании</option>
+        <option value="silent">Без звука</option>
+        <option value="off">Не беспокоить</option>
+      </select>
+      <label class="compact-option"><input id="show-preview" type="checkbox">Показывать текст сообщения</label>
+      <small class="muted">Для текущего аккаунта на этом устройстве</small>
+      <p id="alert-note" class="notice" role="status"></p>
+    </section>
     <div class="dialog-body">
       <p id="settings-server" class="muted"></p>
       <button id="manage-servers" class="secondary">Серверы и аккаунты</button>
       <button id="register" class="secondary">Открывать ссылки Mattermost в приложении</button>
       <button id="logout" class="secondary">Выйти из аккаунта</button>
+      <button id="quick-settings" class="secondary">Быстрые реакции</button>
+      <button id="check-update" class="secondary">Проверить обновления</button>
+      <button id="get-update" class="primary" hidden>Скачать</button>
+      <p class="notice" role="status" id="update-status"></p>
       <small id="app-version" class="muted"></small>
     </div>
   </dialog>

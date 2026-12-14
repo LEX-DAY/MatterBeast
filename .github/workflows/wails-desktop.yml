@@ -2,10 +2,10 @@ name: Wails desktop
 
 on:
   pull_request:
-    paths: ['cmd/matterleast/**', 'internal/**', 'tests/wails/**', 'go.mod', 'go.sum', 'resources/matterleast.ico', 'scripts/build-wails-windows.ps1', '.github/workflows/wails-desktop.yml']
+    paths: ['cmd/matterleast/**', 'cmd/sign-release/**', 'internal/**', 'tests/wails/**', 'go.mod', 'go.sum', 'scripts/build-wails-windows.ps1', '.github/workflows/wails-desktop.yml']
   push:
-    branches: [master]
-    paths: ['cmd/matterleast/**', 'internal/**', 'tests/wails/**', 'go.mod', 'go.sum', 'resources/matterleast.ico', 'scripts/build-wails-windows.ps1', '.github/workflows/wails-desktop.yml']
+    branches: [master, 'release/v*']
+    paths: ['cmd/matterleast/**', 'cmd/sign-release/**', 'internal/**', 'tests/wails/**', 'go.mod', 'go.sum', 'scripts/build-wails-windows.ps1', '.github/workflows/wails-desktop.yml']
   workflow_dispatch:
 
 permissions:
@@ -22,19 +22,19 @@ jobs:
         include:
           - runner: windows-2025
             platform: windows/amd64
-            artifact: matterleast-windows-amd64
+            artifact: matterbeast-windows-amd64
           - runner: windows-2025
             platform: windows/arm64
-            artifact: matterleast-windows-arm64
+            artifact: matterbeast-windows-arm64
           - runner: ubuntu-24.04
             platform: linux/amd64
-            artifact: matterleast-linux-amd64
+            artifact: matterbeast-linux-amd64
           - runner: ubuntu-24.04-arm
             platform: linux/arm64
-            artifact: matterleast-linux-arm64
-          - runner: macos-15
+            artifact: matterbeast-linux-arm64
+          - runner: macos-26
             platform: darwin/universal
-            artifact: matterleast-macos-universal
+            artifact: matterbeast-macos-universal
     steps:
       - uses: actions/checkout@v4
       - name: Read desktop version
@@ -85,6 +85,9 @@ jobs:
         run: |
           $architecture = ('${{ matrix.platform }}' -split '/')[1]
           ./scripts/build-wails-windows.ps1 -Architecture $architecture
+      - name: Prepare app icon
+        if: runner.os != 'Windows'
+        run: mkdir -p build/wails && cp cmd/matterleast/frontend/logo.png build/wails/appicon.png
       - name: Build Linux executable
         if: runner.os == 'Linux'
         working-directory: cmd/matterleast
@@ -94,17 +97,17 @@ jobs:
         working-directory: cmd/matterleast
         run: |
           wails build -s -skipbindings -platform '${{ matrix.platform }}'
-          app="../../build/wails/bin/MatterLeast.app"
+          app="../../build/wails/bin/MatterBeast.app"
           /usr/libexec/PlistBuddy -c 'Print CFBundleURLTypes:0:CFBundleURLSchemes:0' "$app/Contents/Info.plist" | grep -Fx mattermost
-          lipo "$app/Contents/MacOS/MatterLeast" -verify_arch arm64 x86_64
+          lipo "$app/Contents/MacOS/MatterBeast" -verify_arch arm64 x86_64
       - name: Archive distribution
         shell: bash
         run: |
           mkdir -p build/distribution
           case "$RUNNER_OS" in
             Windows) cp build/wails/bin/*-installer.exe build/distribution/ ;;
-            Linux) tar -C build/wails/bin -czf "build/distribution/${{ matrix.artifact }}.tar.gz" MatterLeast ;;
-            macOS) ditto -c -k --keepParent build/wails/bin/MatterLeast.app build/distribution/MatterLeast.zip ;;
+            Linux) tar -C build/wails/bin -czf "build/distribution/${{ matrix.artifact }}.tar.gz" MatterBeast ;;
+            macOS) ditto -c -k --keepParent build/wails/bin/MatterBeast.app build/distribution/MatterBeast.zip ;;
           esac
       - uses: actions/upload-artifact@v4
         with:

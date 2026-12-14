@@ -1,26 +1,26 @@
-.chat { display: grid; grid-template-rows: auto minmax(0, 1fr); min-inline-size: 0; }
+.chat { display: grid; grid-template-columns: minmax(0, 1fr); min-block-size: 0; grid-template-rows: auto minmax(0, 1fr); min-inline-size: 0; }
 .chat-header { display: flex; align-items: center; min-block-size: 4.35rem; gap: .8rem; padding: .6rem clamp(.8rem, 2vw, 1.5rem); background: var(--panel); border-block-end: 1px solid var(--border); }
 .chat-header .back { display: none; }
 .chat-heading { flex: 1; min-inline-size: 0; }
-.chat-heading h2 { font-size: 1.07rem; font-weight: 650; inline-size: fit-content; max-inline-size: 100%; }
-.chat-heading p { font-size: .82rem; color: var(--muted); }
-.chat-heading :is(h2,p) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.conversation { display: flex; min-block-size: 0; position: relative; }
-.conversation-main, .drawer { min-inline-size: 0; min-block-size: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; }
+.chat-heading strong { font-size: 1.07rem; font-weight: 650; inline-size: fit-content; max-inline-size: 100%; }
+.chat-detail { font-size: .82rem; color: var(--muted); }
+.chat-heading > :is(strong, .chat-detail) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.conversation { display: flex; min-inline-size: 0; min-block-size: 0; position: relative; }
+.conversation-main, .drawer { grid-template-columns: minmax(0, 1fr); min-inline-size: 0; min-block-size: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; }
 .conversation-main { position: relative; flex: 1; background: var(--canvas); }
 .drawer { grid-template-rows: auto minmax(0, 1fr) auto; flex: 0 0 clamp(16rem, 30vw, 24rem); background: var(--panel); border-inline-start: 1px solid var(--border); }
-.timeline { overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; padding: 1.15rem clamp(.85rem, 2.5vw, 2rem); }
+.timeline { min-inline-size: 0; min-block-size: 0; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; padding: 1.15rem clamp(.85rem, 2.5vw, 2rem); }
 .messages { min-block-size: 100%; max-inline-size: 60rem; margin-inline: auto; display: flex; flex-direction: column; justify-content: flex-end; gap: .42rem; }
 .day, .system-message { align-self: center; max-inline-size: 100%; padding: .24rem .65rem; border-radius: 2rem; color: var(--muted); background: var(--surface); font-size: .78rem; }
 .day { margin-block: .65rem .45rem; font-weight: 600; }
 .system-message { overflow-wrap: anywhere; text-align: center; }
 .post { display: flex; align-items: flex-end; gap: .55rem; inline-size: fit-content; max-inline-size: min(90%, 50rem); scroll-margin: 1.1rem; }
 .post.own { align-self: flex-end; }
-.post > .avatar { inline-size: 1.95rem; block-size: 1.95rem; font-size: .69rem; }
+.post .avatar { inline-size: 1.95rem; block-size: 1.95rem; font-size: .69rem; }
 .bubble { position: relative; min-inline-size: 0; padding: .5rem .76rem .37rem; border-radius: .57rem .57rem .57rem .2rem; background: var(--surface); border: 1px solid oklch(1 0 0 / .045); }
 .own .bubble { background: var(--outgoing); border-radius: .57rem .57rem .2rem .57rem; }
 .post.highlight .bubble { border-color: var(--focus); }
-.author { color: var(--accent); font-size: .83rem; font-weight: 625; margin-block-end: .13rem; }
+.author { display: block; padding: 0; background: transparent; max-inline-size: 100%; overflow-wrap: anywhere; text-align: start; color: var(--accent); font-size: .83rem; font-weight: 625; margin-block-end: .13rem; }
 .content { overflow-wrap: anywhere; }
 .content > :first-child { margin-block-start: 0; }
 .content > :last-child { margin-block-end: 0; }
@@ -52,9 +52,30 @@
 .post-files, .attachments { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; margin-block: .3rem; }
 .file-chip { display: inline-flex; align-items: center; gap: .35rem; min-block-size: 1.8rem; max-inline-size: 100%; padding: .25rem .45rem; border-radius: .4rem; color: var(--accent); background: var(--canvas); overflow-wrap: anywhere; text-align: start; }
 .file-chip i svg { inline-size: 1rem; block-size: 1rem; }
-.post-file { display: grid; justify-items: start; gap: .3rem; max-inline-size: 100%; }
-.file-open { display: block; max-inline-size: 100%; padding: 0; border-radius: .55rem; background: var(--canvas); cursor: zoom-in; }
-.file-preview { display: block; block-size: 9.5rem; max-inline-size: min(20rem, 100%); border-radius: inherit; object-fit: contain; }
+.post-file { display: grid; grid-template-columns: minmax(0,1fr); min-inline-size: 0; justify-items: start; gap: .3rem; max-inline-size: 100%; }
+.file-open { display: block; min-inline-size: 0; max-inline-size: 100%; padding: 0; border-radius: .55rem; background: var(--canvas); cursor: zoom-in; }
+.file-preview {
+  --max-image-height: min(38rem, 62dvh);
+  display: block;
+  block-size: auto;
+  max-block-size: var(--max-image-height);
+  max-inline-size: min(36rem, 100%, calc(var(--max-image-height) * var(--image-ratio, 10)));
+  border-radius: inherit;
+  object-fit: contain;
+}
+.bubble.picture-only:has(.file-open) { padding: 0; border: 0; background: transparent; }
+.picture-only .post-files { margin: 0; }
+.picture-only .post-meta {
+  position: absolute;
+  inset: auto .45rem .45rem auto;
+  color: white;
+  padding: .08rem .4rem;
+  background: rgb(0 0 0 / 58%);
+  border-radius: .5rem;
+}
+.picture-only .post-meta svg { color: white; }
+.picture-only .post-actions button { min-block-size: 1.3rem; min-inline-size: 1.3rem; }
+.picture-only .post-actions button:hover { background: rgb(255 255 255 / 20%); }
 .inline-emoji { inline-size: 1.25em; block-size: 1.25em; object-fit: contain; vertical-align: -.23em; }
 .timeline .empty { block-size: 100%; }
 .empty { display: grid; justify-items: center; align-content: center; gap: .35rem; padding: 1rem; text-align: center; color: var(--muted); }
@@ -93,7 +114,17 @@
 @media (max-width: 950px) {
   .drawer { position: absolute; inset: 0 0 0 auto; inline-size: min(23rem, 100%); z-index: 2; }
 }
-@media (max-width: 630px) {
+@media (max-width: 840px) {
+  .chat-header { gap: .2rem; padding-inline: .5rem; }
+  .chat-header .icon-button { inline-size: 2.15rem; }
+  .timeline { padding-inline: .55rem; }
+  .composer { padding-inline: .45rem; }
+  .compose-row { gap: 0; }
+  .compose-row .icon-button { inline-size: 2.1rem; }
+  .post { max-inline-size: 97%; }
+}
+@media (max-width: 669px) {
+  .chat-header .back { display: inline-grid; }
   .post { max-inline-size: 94%; }
   .compose-row { gap: .1rem; }
   .compose-row .icon-button { inline-size: 2.2rem; }

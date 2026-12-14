@@ -13,10 +13,11 @@ $installerFiles = Join-Path $build 'windows/installer'
 New-Item -ItemType Directory -Force $installerFiles | Out-Null
 Copy-Item -LiteralPath (Join-Path $project 'installer/project.nsi') -Destination $installerFiles
 Copy-Item -LiteralPath (Join-Path $project 'installer/info.json') -Destination (Join-Path $build 'windows/info.json')
-Copy-Item -LiteralPath (Join-Path $root 'resources/matterleast.ico') -Destination (Join-Path $build 'windows/icon.ico')
+Copy-Item -LiteralPath (Join-Path $project 'frontend/logo.png') -Destination (Join-Path $build 'appicon.png')
+Copy-Item -LiteralPath (Join-Path $project 'installer/matterbeast.ico') -Destination (Join-Path $build 'windows/icon.ico')
 
-$binary = if ($Architecture -eq 'arm64') { 'MatterLeast-arm64.exe' } else { 'MatterLeast.exe' }
-$installer = Join-Path $build "bin/MatterLeast-$Architecture-installer.exe"
+$binary = if ($Architecture -eq 'arm64') { 'MatterBeast-arm64.exe' } else { 'MatterBeast.exe' }
+$installer = Join-Path $build "bin/MatterBeast-$Architecture-installer.exe"
 Push-Location $project
 try {
     & $Wails build -s -skipbindings -platform "windows/$Architecture" -o $binary -nsis -installscope user

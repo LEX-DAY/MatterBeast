@@ -1,4 +1,5 @@
 import {$, avatar, button, element, errorText, fillIcons, personName} from "./dom.js";
+import {setupUpdates} from "./updates.js";
 import {Workspace} from "./workspace.js";
 import {setupAppearance} from "./appearance.js";
 import {setupServers} from "./servers.js";
@@ -87,6 +88,7 @@ function showSession(info) {
   const name = personName(info.user);
   $("identity-name").textContent = name;
   $("identity-avatar").replaceChildren(avatar(info.key, name, info.user.id));
+  workspace.presence.tips.attach($("identity-name"), info.user.id, info.user.props?.customStatus);
   $("settings-server").textContent = info.server;
   if (info.notice) notify(info.notice);
   workspace.sidebar.sync();
@@ -138,7 +140,7 @@ function setupDialogs() {
     try {
       await api.RegisterProtocol();
       $("settings").close();
-      notify("MatterLeast зарегистрирован для ссылок mattermost://");
+      notify("MatterBeast зарегистрирован для ссылок mattermost://");
     } catch (error) {
       $("settings").close();
       notify(errorText(error));
@@ -185,7 +187,9 @@ function setupDialogs() {
           }
         });
         const text = element("span", "chat-copy");
-        text.append(element("span", "chat-name", name), element("span", "chat-preview", "@" + user.username));
+        const label = element("span", "chat-name", name);
+        workspace.presence.tips.attach(label, user.id, user.props?.customStatus);
+        text.append(label, element("span", "chat-preview", "@" + user.username));
         row.append(avatar(active.key, name, user.id), text);
         results.append(row);
       }
@@ -223,7 +227,7 @@ function setupPostDialog() {
 
 async function start() {
   if (!api || !runtime) {
-    note($("login-note"), "Откройте MatterLeast из установленного приложения", true);
+    note($("login-note"), "Откройте MatterBeast из установленного приложения", true);
     return;
   }
   workspace = new Workspace(api, notify, openDeleteDialog);
@@ -231,8 +235,9 @@ async function start() {
     showSession(await api.SwitchServer(server));
     await resolveLink();
   }, server => workspace.drafts.forget(server));
-  api.Version().then(version => { $("app-version").textContent = "MatterLeast · v" + version; })
-    .catch(() => { $("app-version").textContent = "MatterLeast"; });
+  api.Version().then(version => { $("app-version").textContent = "MatterBeast · v" + version; })
+    .catch(() => { $("app-version").textContent = "MatterBeast"; });
+  setupUpdates(api);
   setupLogin();
   setupDialogs();
   setupPostDialog();
