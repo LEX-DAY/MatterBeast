@@ -32,7 +32,7 @@ jobs:
           - runner: ubuntu-24.04-arm
             platform: linux/arm64
             artifact: matterbeast-linux-arm64
-          - runner: macos-15
+          - runner: macos-26
             platform: darwin/universal
             artifact: matterbeast-macos-universal
     steps:
