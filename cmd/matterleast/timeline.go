@@ -19,20 +19,22 @@ var markdown = goldmark.New(
 )
 
 type Message struct {
-	ID               string             `json:"id"`
-	Author           string             `json:"author"`
-	Avatar           string             `json:"avatar"`
-	At               int64              `json:"at"`
-	HTML             string             `json:"html"`
-	Edited           bool               `json:"edited"`
-	Own              bool               `json:"own"`
-	System           bool               `json:"system"`
-	Replies          int                `json:"replies"`
-	Files            []mattermost.File  `json:"files"`
-	Emojis           []mattermost.Emoji `json:"emojis"`
-	RequestedAck     bool               `json:"requestedAck"`
-	Acknowledgements []string           `json:"acknowledgements"`
-	RootID           string             `json:"rootID,omitempty"`
+	ID               string                `json:"id"`
+	Author           string                `json:"author"`
+	Avatar           string                `json:"avatar"`
+	At               int64                 `json:"at"`
+	HTML             string                `json:"html"`
+	Edited           bool                  `json:"edited"`
+	Own              bool                  `json:"own"`
+	System           bool                  `json:"system"`
+	Replies          int                   `json:"replies"`
+	Files            []mattermost.File     `json:"files"`
+	Emojis           []mattermost.Emoji    `json:"emojis"`
+	RequestedAck     bool                  `json:"requestedAck"`
+	Acknowledgements []string              `json:"acknowledgements"`
+	Reactions        []mattermost.Reaction `json:"reactions"`
+	Text             string                `json:"text"`
+	RootID           string                `json:"rootID,omitempty"`
 }
 
 type History struct {
@@ -120,14 +122,7 @@ func (d *Desktop) Preview(key, channel string) (Preview, error) {
 		return Preview{}, err
 	}
 	post := list.Posts[list.Order[0]]
-	text := strings.Join(strings.Fields(post.Message), " ")
-	runes := []rune(text)
-	if len(runes) > 180 {
-		text = string(runes[:180]) + "…"
-	}
-	if text == "" && len(post.FileIDs) > 0 {
-		text = "Вложение"
-	}
+	text := previewText(post)
 	author := ""
 	if post.UserID == s.User.ID {
 		author = "Вы"
@@ -245,7 +240,7 @@ func (s *session) message(post mattermost.Post) Message {
 	return Message{post.ID, user.Label(), user.ID, post.CreateAt, renderMarkdown(post.Message),
 		post.EditAt > 0, post.UserID == s.User.ID, strings.HasPrefix(post.Type, "system_"), post.ReplyCount,
 		orderedPostFiles(post.FileIDs, post.Metadata.Files), post.Metadata.Emojis,
-		post.Metadata.Priority.RequestedAck, acknowledgements, post.RootID}
+		post.Metadata.Priority.RequestedAck, acknowledgements, post.Metadata.Reactions, post.Message, post.RootID}
 }
 
 func (s *session) postFiles(post mattermost.Post) ([]mattermost.File, error) {

@@ -17,6 +17,8 @@ type Conversation struct {
 	At          int64  `json:"at"`
 	Unread      int    `json:"unread"`
 	UnreadKnown bool   `json:"unreadKnown"`
+	Notify      string `json:"notify"`
+	Silent      bool   `json:"silent"`
 	Favorite    bool   `json:"favorite"`
 }
 
@@ -111,6 +113,11 @@ func (s *session) conversation(channel mattermost.Channel, members map[string]ma
 	}
 	if member, ok := members[channel.ID]; ok {
 		item.UnreadKnown = true
+		item.Notify = member.Notify.Desktop
+		item.Silent = member.Notify.Sound == "off"
+		if member.Notify.MarkUnread == "mention" && item.Notify != "none" {
+			item.Notify = "mention"
+		}
 		total, cursor := channelCounts(channel, member)
 		item.Unread = max(total-cursor, 0)
 		if member.Notify.MarkUnread == "mention" {
@@ -144,7 +151,7 @@ func (d *Desktop) SearchPeople(key, query string) ([]mattermost.User, error) {
 	if err != nil {
 		return nil, err
 	}
-	users, err := s.client.SearchUsers(s.ctx, strings.TrimPrefix(strings.TrimSpace(query), "@"))
+	users, err := s.client.FindPeople(s.ctx, strings.TrimPrefix(strings.TrimSpace(query), "@"))
 	if err == nil {
 		s.cacheUsers(users)
 	}

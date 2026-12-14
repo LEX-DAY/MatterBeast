@@ -2,6 +2,7 @@ import {avatar, button, day, element, empty, fillIcons, icon, mediaURL, time} fr
 import {isImage, postImage} from "./image-viewer.js";
 import {deliveryState} from "./read-state.js";
 import {linkBareAddresses} from "./links.js";
+import {reactionList, setupPostActions} from "./post-actions.js";
 
 const maxMessages = 1200;
 
@@ -49,6 +50,7 @@ export class Timeline {
     this.node = node;
     this.actions = actions;
     this.thread = thread;
+    this.closeMenu = setupPostActions(this);
     this.paging = actions.older && new IntersectionObserver(entries => {
       if (entries.some(entry => entry.isIntersecting && entry.target.isConnected)) this.actions.older();
     }, {root: node, rootMargin: "100px 0px 0px"});
@@ -56,6 +58,7 @@ export class Timeline {
   }
 
   reset(key) {
+    this.closeMenu();
     this.paging?.disconnect();
     this.key = key;
     this.posts = new Map();
@@ -126,6 +129,7 @@ export class Timeline {
 
   render(position) {
     this.paging?.disconnect();
+    this.closeMenu();
     const pane = this.node;
     const rect = pane.getBoundingClientRect();
     const anchor = position === "anchor" && [...pane.querySelectorAll("[data-post]")].find(node => {
@@ -206,15 +210,24 @@ export class Timeline {
       return row;
     }
     if (post.own) row.classList.add("own");
-    else row.append(avatar(this.key, post.author, post.avatar));
+    else {
+      const profile = button(post.author, "avatar-button", () => this.actions.profile(post.avatar), "", true);
+      profile.append(avatar(this.key, post.author, post.avatar));
+      row.append(profile);
+    }
     const bubble = element("div", "bubble");
-    if (!post.own) bubble.append(element("p", "author", post.author));
+    if (!post.own) bubble.append(button(post.author, "author", () => this.actions.profile(post.avatar)));
     if (content.hasChildNodes()) bubble.append(content);
     if (post.files?.length) {
       const files = element("div", "post-files");
-      for (const file of post.files) files.append(this.attachment(file));
+      for (const [index, file] of post.files.entries()) {
+        const item = this.attachment(file);
+        item.dataset.index = index;
+        files.append(item);
+      }
       bubble.append(files);
     }
+    if (post.reactions?.length) bubble.append(reactionList(this.key, post, this.actions));
     const meta = element("div", "post-meta");
     if (this.actions.thread || post.own) {
       const operations = element("div", "post-actions");
@@ -252,17 +265,17 @@ export class Timeline {
 
   attachment(file) {
     const item = element("div", "post-file");
+    const download = () => button(file.name, "file-chip", () => this.actions.download(file), "file");
     if (isImage(file)) {
       const open = button("Открыть " + file.name, "file-open", () => this.actions.view(file), "", true);
       const {image, toggle} = postImage(this.key, file, false, () => {
-        open.remove();
-        toggle?.remove();
+        item.replaceChildren(download());
+        fillIcons(item);
       });
       open.append(image);
       item.append(open);
       if (toggle) item.append(toggle);
-    }
-    item.append(button(file.name, "file-chip", () => this.actions.download(file), "file"));
+    } else item.append(download());
     return item;
   }
 }

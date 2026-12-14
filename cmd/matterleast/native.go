@@ -33,6 +33,8 @@ func (a mediaHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		data, kind, err = s.client.Avatar(r.Context(), id)
 	case "emoji":
 		data, kind, err = s.client.EmojiImage(r.Context(), id)
+	case "preview":
+		data, kind, err = s.client.FilePreview(r.Context(), id)
 	case "image", "thumbnail":
 		data, kind, err = s.client.FileImage(r.Context(), id, resource == "thumbnail")
 	default:
@@ -88,13 +90,14 @@ func (d *Desktop) Save(key, id string) (bool, error) {
 }
 
 type change struct {
-	Kind    string `json:"kind"`
-	Channel string `json:"channel"`
-	ID      string `json:"id"`
-	Root    string `json:"root"`
-	At      int64  `json:"at"`
-	User    string `json:"user"`
-	Status  string `json:"status"`
+	Kind    string         `json:"kind"`
+	Channel string         `json:"channel"`
+	ID      string         `json:"id"`
+	Root    string         `json:"root"`
+	At      int64          `json:"at"`
+	User    string         `json:"user"`
+	Alert   *incomingAlert `json:"alert,omitempty"`
+	Status  string         `json:"status"`
 }
 
 func (d *Desktop) publish(key string, event mattermost.Event) {
@@ -106,7 +109,19 @@ func (d *Desktop) publish(key string, event mattermost.Event) {
 		if json.Unmarshal([]byte(raw), &post) == nil {
 			delta.ID, delta.Root, delta.At = post.ID, post.RootID, post.CreateAt
 			delta.Channel = post.ChannelID
+			if event.Name == "posted" {
+				if s, err := d.current(key); err == nil {
+					delta.Alert = incoming(event, post, s.User.ID)
+				}
+			}
 		}
+	case "reaction_added", "reaction_removed":
+		raw, _ := event.Data["reaction"].(string)
+		var r mattermost.Reaction
+		if json.Unmarshal([]byte(raw), &r) != nil || !mattermost.ValidID(r.PostID) {
+			return
+		}
+		delta.ID = r.PostID
 	case "post_acknowledgement_added", "post_acknowledgement_removed":
 		raw, _ := event.Data["acknowledgement"].(string)
 		var ack mattermost.Acknowledgement

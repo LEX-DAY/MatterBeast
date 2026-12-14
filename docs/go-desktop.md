@@ -1,4 +1,4 @@
-# Go desktop client
+# MatterBeast desktop client
 
 The Wails application is in `cmd/matterleast`. Its UI uses embedded HTML, CSS and JavaScript. The Go client in `internal/mattermost` owns the authenticated Mattermost API and WebSocket connections. [Mattermost API v4](https://github.com/mattermost/mattermost/blob/master/docs/api/index.mdx)
 
@@ -14,17 +14,29 @@ Add Go's binary directory to PATH or run the CLI by its full path. The frontend 
 
 | Platform | Dependencies | Build from `cmd/matterleast` | Output under `build/wails/bin` |
 | --- | --- | --- | --- |
-| Windows | Microsoft Edge WebView2 Runtime, NSIS on PATH | `..\..\scripts\build-wails-windows.ps1 -Architecture amd64` or `-Architecture arm64` | `MatterLeast-<architecture>-installer.exe` |
-| Linux | C compiler, pkg-config, GTK 3 and WebKitGTK 4.1 development libraries | `wails build -s -skipbindings -tags webkit2_41` | `MatterLeast` |
-| macOS | Xcode Command Line Tools | `wails build -s -skipbindings -platform darwin/universal` | `MatterLeast.app` |
+| Windows | Microsoft Edge WebView2 Runtime, NSIS on PATH | `..\..\scripts\build-wails-windows.ps1 -Architecture amd64` or `-Architecture arm64` | `MatterBeast-<architecture>-installer.exe` |
+| Linux | C compiler, pkg-config, GTK 3 and WebKitGTK 4.1 development libraries | `wails build -s -skipbindings -tags webkit2_41` | `MatterBeast` |
+| macOS | Xcode Command Line Tools | `wails build -s -skipbindings -platform darwin/universal` | `MatterBeast.app` |
 
-The Windows installer defaults to `%LOCALAPPDATA%\Programs\MatterLeast Go`. It installs for the current Windows user, adds shortcuts to the desktop and Start menu and registers `mattermost://` to the installed executable. Uninstall deletes the shortcuts and Go program files and only removes that protocol registration if it still points at this install. Linux downloads require GTK 3, WebKitGTK 4.1 and a desktop D-Bus session. Session restoration uses the desktop Secret Service on Linux. The CI macOS bundle is for testing and carries no Developer ID signature or notarization. [Wails installer](https://v2.wails.io/docs/next/guides/windows-installer/) · [Linux WebKit dependencies](https://v2.wails.io/docs/guides/linux-distro-support/)
+The Windows installer defaults to `%LOCALAPPDATA%\Programs\MatterBeast`. It installs for the current Windows user, adds shortcuts to the desktop and Start menu and registers `mattermost://` to the installed executable. Uninstall deletes the shortcuts and Go program files and only removes that protocol registration if it still points at this install. Linux downloads require GTK 3, WebKitGTK 4.1 and a desktop D-Bus session. Session restoration uses the desktop Secret Service on Linux. The CI macOS bundle is for testing and carries no Developer ID signature or notarization. [Wails installer](https://v2.wails.io/docs/next/guides/windows-installer/) · [Linux WebKit dependencies](https://v2.wails.io/docs/guides/linux-distro-support/)
 
 Run `go test ./...` and `node --test tests/wails/*.test.mjs` from the repository root. Add `-tags webkit2_41` on Linux for Go tests. The [Wails desktop workflow](../.github/workflows/wails-desktop.yml) tests and packages Windows x64/ARM64, Linux x64/ARM64 and macOS Universal.
+
+## Notifications, profiles and media
+
+Only live posted events from the active account produce alerts. Own, deleted and system posts, replayed IDs, open conversations at the live edge in a focused window and DND status are suppressed. History and fallback polling do not issue notifications. Channel membership desktop preferences apply before the local sound mode. Local mute deadlines and the optional message preview preference are scoped to the server and account. Muting leaves unread counts unchanged. Native alerts use WinRT, the macOS notification center and Linux desktop notification hints. The system controls sound volume and permission. Click navigation uses opaque IDs kept in memory on Windows and macOS.
+
+The channel header opens a profile with pins, members and attachments. File pages scan up to three uncollapsed history pages per request to include thread replies and keep sparse searches bounded. The image preview endpoint falls back to original files on missing previews. Only the preview shown in the timeline omits the download label. Right-click and viewer actions still allow saving. Reactions are keyed by user and emoji and reconciled with server data. Cyrillic people searches merge exact and transliterated results by user ID.
+
+The Windows installer starts the app after success and migrates a registered default Go installation. The existing credential namespace, protocol ID, single-instance lock and WebView2 profile are retained to preserve user state. The runtime uses the system Evergreen installation. To prepare a macOS icon for a local build, copy `cmd/matterleast/frontend/logo.png` to `build/wails/appicon.png` first.
 
 ## Versioning
 
 `cmd/matterleast/wails.json` supplies the product version for Settings, Windows executable and installer metadata, and CI artifact names. Run `./scripts/bump-version.ps1 -Part patch` from PowerShell to advance the patch number. The other supported increments are `minor` and `major`. Update [the changelog](../CHANGELOG.md) with the change. Git tags follow `vMAJOR.MINOR.PATCH`. The script only edits the local version file.
+
+The Go-only repository uses the Wails desktop workflow. After green master CI, create a release/vX.Y.Z branch on that exact commit, verify the five packages and collect them in a clean distribution directory. The maintainer runs `go run ./cmd/sign-release -version X.Y.Z -dir <directory>` with the original signing key in the system keyring. The init option is for provisioning the original key only. Keep the release credential backed up securely. The public verification key is pinned in `internal/update/channel.go`. Publish the packages and signed stable.json together after verifying their hashes, then verify the latest pointer before removing the request branch. Never retarget an existing release.
+
+At startup and every six hours, the desktop checks the public latest release for a signed Ed25519 manifest. Downloads use a version-specific HTTPS path with a fixed platform filename. The app checks SHA-256 and a size limit before committing the temporary file at the chosen destination. No Mattermost credentials are sent. Installation remains a separate user action.
 
 The macOS build checks both slices of the universal executable. Pass the binary path before `-verify_arch arm64 x86_64` because Apple lipo treats every subsequent argument as an architecture.
 
@@ -64,7 +76,7 @@ The composer and message editor share Markdown controls for bold, italics, strik
 
 A single check indicates server acceptance. In direct conversations a double check can indicate a shared last-viewed timestamp or a chat marked read. The tooltip identifies the evidence. When Mattermost omits the peer's timestamp, equal positive root counters for the channel and that peer cover root posts up to the channel snapshot's last post. Legacy channels use total message counts. Partial counters, online status and replies in threads never establish a read. Read progress is retained per conversation for the signed-in session and survives network errors. [Mattermost channel member fields](https://github.com/mattermost/mattermost/blob/master/server/public/model/channel_member.go)
 
-Only an explicit acknowledgement confirms a particular message. A receipt request marks a root post as Important and appears in the formatting controls when the server enables acknowledgements. Recipients can acknowledge the post in MatterLeast or another Mattermost client that supports acknowledgements. [Mattermost acknowledgements](https://docs.mattermost.com/end-user-guide/collaborate/message-priority)
+Only an explicit acknowledgement confirms a particular message. A receipt request marks a root post as Important and appears in the formatting controls when the server enables acknowledgements. Recipients can acknowledge the post in MatterBeast or another Mattermost client that supports acknowledgements. [Mattermost acknowledgements](https://docs.mattermost.com/end-user-guide/collaborate/message-priority)
 
 ## Search messages in a conversation
 
@@ -72,7 +84,7 @@ Use the search button in the chat header or press Ctrl+F. The client sends the q
 
 ## Browser links
 
-- **Windows.** The installer registers links. If Windows has a saved default for `mattermost`, select MatterLeast under Default apps.
+- **Windows.** The installer registers links. If Windows has a saved default for `mattermost`, select MatterBeast under Default apps.
 - **Linux.** Put the executable in a stable location, then select the Mattermost link option in settings or run the executable with `--register-protocol`. The command writes a user-level desktop entry and selects it using `xdg-mime`.
 - **macOS.** Move the app bundle to Applications and open it once. Launch Services reads its `mattermost` handler from the bundle metadata.
 - For a direct message use `mattermost://mattermost.example.org/team/messages/@alex.d`. The app also accepts channel names in `/team/channels/name`, channel IDs in `/team/messages/id` and post permalinks in `/pl/id` or `/team/pl/id`. Include the server base path when Mattermost is hosted in a subdirectory.

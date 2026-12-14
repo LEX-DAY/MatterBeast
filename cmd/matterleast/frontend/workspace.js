@@ -6,6 +6,9 @@ import {ImageViewer} from "./image-viewer.js";
 import {ChatSearch} from "./chat-search.js";
 import {Presence} from "./presence.js";
 import {PeerReads} from "./read-state.js";
+import {Notifications} from "./notifications.js";
+import {Profiles} from "./profiles.js";
+import {messageActions} from "./message-actions.js";
 
 export class Workspace {
   constructor(api, notify, remove) {
@@ -18,17 +21,10 @@ export class Workspace {
       if (this.chat?.peer === peer) this.presence.header(this.chat);
     });
     this.sidebar = new Sidebar(api, chat => this.open(chat), () => this.chat?.id, this.presence, () => this.chat?.peer);
-    const actions = {
-      edit: post => this.editPost(post), remove,
-      url: raw => api.OpenURL(raw).catch(error => notify(errorText(error))),
-      download: file => this.download(file),
-      view: file => this.viewer.open(this.key, file, () => this.download(file)),
-      self: () => this.userID,
-      copy: text => window.runtime.ClipboardSetText(text)
-        .then(ok => notify(ok ? "Код скопирован" : "Не удалось скопировать код"))
-        .catch(error => notify(errorText(error))),
-      acknowledge: post => this.updatePost(post.id, "Acknowledge"),
-    };
+    this.profiles = new Profiles(this);
+    this.notifications = new Notifications(this);
+    this.sidebar.isMuted = id => Boolean(this.notifications.settings?.muted[id]);
+    const actions = messageActions(this, remove);
     this.timeline = new Timeline($("timeline"), {
       ...actions, older: () => this.older(), thread: id => this.panel("thread", id),
       trim: older => { if (older) this.around = true; },
@@ -68,7 +64,9 @@ export class Workspace {
     this.around = false;
     this.visit = Symbol();
     this.lastRead = null;
-    this.presence.reset(key);
+    this.notifications.reset(key, userID, server);
+    this.presence.reset(key, userID);
+    $("chat-info").disabled = true;
     this.sidebar.reset(key);
     this.timeline.reset(key);
     this.reads.reset(key, userID);
@@ -93,6 +91,8 @@ export class Workspace {
     this.viewer.close();
     const visit = this.visit = Symbol();
     this.chat = chat;
+    $("chat-info").disabled = false;
+    this.notifications.select();
     this.around = Boolean(focus);
     this.lastRead = null;
     this.closePanel();
@@ -321,8 +321,8 @@ export class Workspace {
   }
 
   patched(message) {
-    if (this.timeline.posts.has(message.id)) this.timeline.add([message]);
-    if (this.drawer.posts.has(message.id)) this.drawer.add([message]);
+    if (this.timeline.posts.has(message.id)) this.timeline.add([message], {jump: this.timeline.bottom()});
+    if (this.drawer.posts.has(message.id)) this.drawer.add([message], {jump: this.drawer.bottom()});
   }
 
   editPost(post) {
@@ -354,7 +354,8 @@ export class Workspace {
   changed(change) {
     const {channel, id, root, kind, user, status} = change;
     if (kind === "status_change") return this.presence.receive(user, status);
-    if (kind.startsWith("post_acknowledgement_")) {
+    if (kind === "posted") this.notifications.receive(change);
+    if (kind.startsWith("post_acknowledgement_") || kind.startsWith("reaction_")) {
       const post = this.timeline.posts.get(id) || this.drawer.posts.get(id);
       if (post) this.updatePost(id);
       return;

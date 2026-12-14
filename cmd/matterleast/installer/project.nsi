@@ -6,13 +6,13 @@ Unicode true
 
 Name "${INFO_PRODUCTNAME}"
 OutFile "..\..\bin\${INFO_PROJECTNAME}-${ARCH}-installer.exe"
-InstallDir "$LOCALAPPDATA\Programs\MatterLeast Go"
+InstallDir "$LOCALAPPDATA\Programs\MatterBeast"
 ManifestDPIAware true
 VIProductVersion "${INFO_PRODUCTVERSION}.0"
 VIFileVersion "${INFO_PRODUCTVERSION}.0"
 VIAddVersionKey "ProductName" "${INFO_PRODUCTNAME}"
 VIAddVersionKey "CompanyName" "${INFO_COMPANYNAME}"
-VIAddVersionKey "FileDescription" "MatterLeast Installer"
+VIAddVersionKey "FileDescription" "MatterBeast Installer"
 VIAddVersionKey "FileVersion" "${INFO_PRODUCTVERSION}"
 VIAddVersionKey "ProductVersion" "${INFO_PRODUCTVERSION}"
 
@@ -26,6 +26,10 @@ VIAddVersionKey "ProductVersion" "${INFO_PRODUCTVERSION}"
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "Russian"
 
+Function .onInstSuccess
+    Exec '"$INSTDIR\${PRODUCT_EXECUTABLE}"'
+FunctionEnd
+
 Function .onInit
     !insertmacro wails.checkArchitecture
 FunctionEnd
@@ -37,9 +41,21 @@ Section
     ClearErrors
     !insertmacro wails.files
     IfErrors install_failed
+    SetRegView 64
+    ReadRegStr $R9 HKCU "${UNINST_KEY}" "DisplayIcon"
+    File "/oname=logo.png" "..\..\appicon.png"
+    WriteRegStr HKCU "Software\Classes\CLSID\{29E840C2-F519-48AD-8E37-81F0A6B36F81}\LocalServer32" "" '$\"$INSTDIR\${PRODUCT_EXECUTABLE}$\"'
     !insertmacro wails.writeUninstaller
-    CreateShortcut "$SMPROGRAMS\MatterLeast (Go).lnk" "$INSTDIR\${PRODUCT_EXECUTABLE}"
-    CreateShortcut "$DESKTOP\MatterLeast.lnk" "$INSTDIR\${PRODUCT_EXECUTABLE}"
+    ${If} $R9 == "$LOCALAPPDATA\Programs\MatterLeast Go\MatterLeast.exe"
+        Delete "$SMPROGRAMS\MatterLeast (Go).lnk"
+        Delete "$DESKTOP\MatterLeast.lnk"
+        Delete "$LOCALAPPDATA\Programs\MatterLeast Go\MatterLeast.exe"
+        Delete "$LOCALAPPDATA\Programs\MatterLeast Go\uninstall.exe"
+        RMDir "$LOCALAPPDATA\Programs\MatterLeast Go"
+        DeleteRegValue HKCU "Software\RegisteredApplications" "MatterLeast"
+    ${EndIf}
+    CreateShortcut "$SMPROGRAMS\MatterBeast.lnk" "$INSTDIR\${PRODUCT_EXECUTABLE}"
+    CreateShortcut "$DESKTOP\MatterBeast.lnk" "$INSTDIR\${PRODUCT_EXECUTABLE}"
     ExecWait '"$INSTDIR\${PRODUCT_EXECUTABLE}" --register-protocol' $0
     ${If} $0 != 0
         DetailPrint "Не удалось зарегистрировать ссылки Mattermost. Это можно сделать в настройках приложения."
@@ -48,7 +64,7 @@ Section
 
     install_failed:
     SetErrorLevel 1
-    Abort "Не удалось обновить приложение. Закройте MatterLeast и запустите установщик снова."
+    Abort "Не удалось обновить приложение. Закройте MatterBeast и запустите установщик снова."
 
     install_done:
 SectionEnd
@@ -70,13 +86,19 @@ Section "uninstall"
     ${If} $0 == '$\"$INSTDIR\${PRODUCT_EXECUTABLE}$\" --open-link $\"%1$\"'
         DeleteRegKey HKCU "Software\Classes\MatterLeast.Go.URL"
         DeleteRegKey HKCU "Software\MatterLeast.Go\Capabilities"
-        ReadRegStr $1 HKCU "Software\RegisteredApplications" "MatterLeast"
+        ReadRegStr $1 HKCU "Software\RegisteredApplications" "MatterBeast"
         ${If} $1 == "Software\MatterLeast.Go\Capabilities"
-            DeleteRegValue HKCU "Software\RegisteredApplications" "MatterLeast"
+            DeleteRegValue HKCU "Software\RegisteredApplications" "MatterBeast"
         ${EndIf}
     ${EndIf}
-    Delete "$SMPROGRAMS\MatterLeast (Go).lnk"
-    Delete "$DESKTOP\MatterLeast.lnk"
+    Delete "$SMPROGRAMS\MatterBeast.lnk"
+    Delete "$DESKTOP\MatterBeast.lnk"
+    ReadRegStr $0 HKCU "Software\Classes\CLSID\{29E840C2-F519-48AD-8E37-81F0A6B36F81}\LocalServer32" ""
+    ${If} $0 == '$\"$INSTDIR\${PRODUCT_EXECUTABLE}$\"'
+        DeleteRegKey HKCU "Software\Classes\CLSID\{29E840C2-F519-48AD-8E37-81F0A6B36F81}"
+        DeleteRegKey HKCU "Software\Classes\AppUserModelId\MatterBeast"
+    ${EndIf}
+    Delete "$INSTDIR\logo.png"
     Delete "$INSTDIR\${PRODUCT_EXECUTABLE}"
     Delete "$INSTDIR\uninstall.exe"
     RMDir "$INSTDIR"

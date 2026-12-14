@@ -83,7 +83,11 @@ export class Sidebar {
       if (key !== this.key) return;
       this.lookup = new Map(chats.map(chat => {
         const previous = this.lookup.get(chat.id);
-        if (chat.unreadKnown === false) chat.unread = previous?.unread || 0;
+        if (chat.unreadKnown === false) {
+          chat.unread = previous?.unread || 0;
+          chat.notify = previous?.notify;
+          chat.silent = previous?.silent;
+        }
         if (chat.at <= readDuringSync.get(chat.id)) chat.unread = 0;
         return [chat.id, chat];
       }));
@@ -186,7 +190,13 @@ export class Sidebar {
     const name = element("span", "chat-name", chat.title);
     name.title = chat.title;
     const status = element("span", "sr-only chat-presence-label");
-    copy.append(name, status, element("span", "chat-preview", this.previewText(chat)));
+    const heading = element("span", "chat-label");
+    heading.append(name);
+    if (this.isMuted(chat.id) || chat.notify === "none") {
+      row.classList.add("is-muted");
+      heading.append(icon("muted"), element("span", "sr-only", "Уведомления отключены"));
+    }
+    copy.append(heading, status, element("span", "chat-preview", this.previewText(chat)));
     const meta = element("span", "chat-meta");
     meta.append(chat.at > 0 ? time(chat.at, true) : element("span"));
     if (chat.unread > 0) {

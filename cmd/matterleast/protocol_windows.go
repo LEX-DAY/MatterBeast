@@ -20,13 +20,13 @@ func registerProtocol() error {
 	const progID = "MatterLeast.Go.URL"
 	const capabilities = `Software\MatterLeast.Go\Capabilities`
 	for _, entry := range []struct{ path, name, value string }{
-		{`Software\Classes\` + progID, "", "MatterLeast"},
+		{`Software\Classes\` + progID, "", "MatterBeast"},
 		{`Software\Classes\` + progID, "URL Protocol", ""},
 		{`Software\Classes\` + progID + `\shell\open\command`, "", command},
-		{capabilities, "ApplicationName", "MatterLeast"},
+		{capabilities, "ApplicationName", "MatterBeast"},
 		{capabilities, "ApplicationDescription", "Клиент Mattermost"},
 		{capabilities + `\URLAssociations`, "mattermost", progID},
-		{`Software\RegisteredApplications`, "MatterLeast", capabilities},
+		{`Software\RegisteredApplications`, "MatterBeast", capabilities},
 		{`Software\Classes\mattermost`, "", "URL:Mattermost Protocol"},
 		{`Software\Classes\mattermost`, "URL Protocol", ""},
 		{`Software\Classes\mattermost\shell\open\command`, "", command},

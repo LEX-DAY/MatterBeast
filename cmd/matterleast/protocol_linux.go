@@ -39,7 +39,7 @@ func registerProtocol() error {
 	}
 	defer os.Remove(file.Name())
 	quote := strings.NewReplacer(`\`, `\\\\`, `"`, `\\"`, "`", "\\\\`", "$", `\\$`, "%", "%%")
-	desktop := "[Desktop Entry]\nType=Application\nName=MatterLeast\nTerminal=false\nCategories=Network;InstantMessaging;\n" +
+	desktop := "[Desktop Entry]\nType=Application\nName=MatterBeast\nTerminal=false\nCategories=Network;InstantMessaging;\n" +
 		"Exec=\"" + quote.Replace(exe) + "\" --open-link %u\nMimeType=x-scheme-handler/mattermost;\n"
 	_, err = file.WriteString(desktop)
 	closeErr := file.Close()

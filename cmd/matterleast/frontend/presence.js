@@ -12,7 +12,8 @@ export class Presence {
     this.reset("");
   }
 
-  reset(key) {
+  reset(key, userID) {
+    this.userID = userID;
     clearTimeout(this.timer);
     this.key = key;
     this.entries = new Map();
@@ -21,7 +22,7 @@ export class Presence {
   }
 
   watch(ids) {
-    this.watched = [...new Set(ids.filter(Boolean))];
+    this.watched = [...new Set([this.userID, ...ids].filter(Boolean))];
     clearTimeout(this.timer);
     this.timer = setTimeout(() => this.refresh(), 180);
   }
