@@ -62,14 +62,14 @@
           <kbd>Ctrl K</kbd>
         </label>
         <div class="filters" role="group" aria-label="Разделы переписки">
-          <button data-filter="direct" aria-pressed="true">Чаты<span class="count" aria-hidden="true" hidden></span></button>
-          <button data-filter="channels" aria-pressed="false">Каналы<span class="count" aria-hidden="true" hidden></span></button>
-          <button data-filter="unread" aria-pressed="false">Непрочитанные<span class="count" aria-hidden="true" hidden></span></button>
+          <button data-filter="direct" aria-pressed="true"><span class="filter-label">Чаты</span><span class="count" aria-hidden="true" hidden></span></button>
+          <button data-filter="channels" aria-pressed="false"><span class="filter-label">Каналы</span><span class="count" aria-hidden="true" hidden></span></button>
+          <button data-filter="unread" aria-pressed="false"><span class="filter-label">Непрочитанные</span><span class="count" aria-hidden="true" hidden></span></button>
         </div>
       </div>
       <nav id="chat-list" class="chat-list" aria-label="Список чатов" aria-busy="true"></nav>
       <div id="update-banner" hidden>
-        <button id="show-update" class="link-button"><span id="update-label"></span> · Скачать</button>
+        <button id="show-update" class="link-button"><span id="update-label"></span> · Подробнее</button>
         <button id="hide-update" class="icon-button" aria-label="Напомнить позже"><i data-icon="close"></i></button>
       </div>
       <footer class="identity">
@@ -323,6 +323,7 @@
       <button id="quick-settings" class="secondary">Быстрые реакции</button>
       <button id="check-update" class="secondary">Проверить обновления</button>
       <button id="get-update" class="primary" hidden>Скачать</button>
+      <small id="update-restart" class="muted" hidden>Приложение перезапустится. Отправьте или скопируйте черновики перед обновлением.</small>
       <p class="notice" role="status" id="update-status"></p>
       <small id="app-version" class="muted"></small>
     </div>

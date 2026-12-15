@@ -2,11 +2,38 @@ package mattermost
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 )
+
+func TestViewChannelKeepsCollapsedThreadsIndependent(t *testing.T) {
+	id := strings.Repeat("c", 26)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var data struct {
+			Channel string `json:"channel_id"`
+			Threads bool   `json:"collapsed_threads_supported"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&data); err != nil {
+			t.Error(err)
+		}
+		if r.Method != http.MethodPost || r.URL.Path != "/api/v4/channels/members/me/view" || data.Channel != id || !data.Threads {
+			t.Errorf("unexpected channel view request: %s %s %+v", r.Method, r.URL.Path, data)
+		}
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	defer server.Close()
+	client, err := New(server.URL, "fixture")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := client.View(context.Background(), id); err != nil {
+		t.Fatal(err)
+	}
+}
 
 func TestServerAddress(t *testing.T) {
 	for _, input := range []string{"chat.example.org:443/base/", "https://CHAT.example.org/base", " chat.example.org/base "} {

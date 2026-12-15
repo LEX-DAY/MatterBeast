@@ -3,7 +3,7 @@ import {$, errorText} from "./dom.js";
 export function setupUpdates(api) {
   const check = $("check-update"), download = $("get-update"), note = $("update-status");
   const banner = $("update-banner");
-  let version = "", deferred = "", busy = false;
+  let version = "", deferred = "", busy = false, autoInstall = false;
   function working(value) {
     busy = value;
     check.disabled = download.disabled = value;
@@ -14,11 +14,14 @@ export function setupUpdates(api) {
     if (manual) note.textContent = "Проверяем обновления…";
     try {
       version = await api.CheckUpdate();
+      autoInstall = Boolean(version) && await api.CanInstallUpdate();
       download.hidden = !version;
       banner.hidden = !version || version === deferred;
+      $("update-restart").hidden = !autoInstall;
       if (version) {
         $("update-label").textContent = "Доступна версия " + version;
-        download.textContent = "Скачать MatterBeast " + version;
+        const action = autoInstall ? "Обновить" : "Скачать";
+        download.textContent = action + " MatterBeast " + version;
       }
       note.textContent = !version && manual ? "Установлена последняя версия" : "";
     } catch (error) {
@@ -36,13 +39,20 @@ export function setupUpdates(api) {
     if (busy || !version) return;
     working(true);
     note.textContent = "Скачиваем и проверяем пакет…";
+    let restarting = false;
     try {
-      const saved = await api.DownloadUpdate(version);
-      note.textContent = saved ? "Пакет проверен и сохранён. Закройте приложение перед установкой." : "";
-      if (saved) {deferred = version; banner.hidden = true;}
+      if (autoInstall) {
+        await api.InstallUpdate(version);
+        restarting = true;
+        note.textContent = "Устанавливаем обновление…";
+      } else {
+        const saved = await api.DownloadUpdate(version);
+        note.textContent = saved ? "Пакет проверен и сохранён. Закройте приложение перед установкой." : "";
+        if (saved) {deferred = version; banner.hidden = true;}
+      }
     } catch (error) {
       note.textContent = errorText(error);
-    } finally { working(false); }
+    } finally { if (!restarting) working(false); }
   };
   refresh(false);
   setInterval(() => refresh(false), 6 * 60 * 60 * 1000);

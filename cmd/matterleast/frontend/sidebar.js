@@ -26,6 +26,7 @@ export class Sidebar {
     this.filter = "direct";
     this.list = $("chat-list");
     this.lookup = new Map();
+    this.readMarks = new Map();
     this.previews = new Map();
     this.inflight = new Set();
     this.rows = new Map();
@@ -54,7 +55,7 @@ export class Sidebar {
   reset(key) {
     this.key = key;
     this.lookup.clear();
-    this.readDuringSync = new Map();
+    this.readMarks.clear();
     this.previews.clear();
     this.rows.clear();
     this.inflight = new Set();
@@ -77,7 +78,6 @@ export class Sidebar {
       return;
     }
     this.syncing = key;
-    const readDuringSync = this.readDuringSync = new Map();
     try {
       const chats = await this.api.Conversations(key);
       if (key !== this.key) return;
@@ -86,9 +86,11 @@ export class Sidebar {
         if (chat.unreadKnown === false) {
           chat.unread = previous?.unread || 0;
         }
-        if (chat.at <= readDuringSync.get(chat.id)) chat.unread = 0;
         return [chat.id, chat];
       }));
+      for (const id of this.readMarks.keys()) {
+        if (!this.lookup.has(id)) this.readMarks.delete(id);
+      }
       this.render();
     } catch (error) {
       if (key === this.key && !this.lookup.size) this.render(errorText(error), () => this.sync());
@@ -109,13 +111,35 @@ export class Sidebar {
     else this.render();
   }
 
-  read(id, through) {
+  beginRead(id, post) {
     const chat = this.lookup.get(id);
-    if (!chat || chat.at > through) return;
-    if (this.syncing === this.key) this.readDuringSync.set(id, through);
-    if (!chat.unread) return;
-    chat.unread = 0;
+    const previous = this.readMarks.get(id);
+    if (previous?.pending || previous?.postID === post.id ||
+        (chat && (chat.readAt ?? chat.at) > post.at)) return;
+    const mark = {at: post.at, postID: post.id, pending: true};
+    this.readMarks.set(id, mark);
+    if (chat?.unread) this.render();
+    return {mark, previous};
+  }
+
+  finishRead(id, {mark, previous}, success) {
+    if (this.readMarks.get(id) !== mark) return;
+    if (success) {
+      mark.pending = false;
+      return;
+    }
+    if (previous) this.readMarks.set(id, previous);
+    else this.readMarks.delete(id);
     this.render();
+  }
+
+  markUnread(id) {
+    if (this.readMarks.delete(id)) this.render();
+  }
+
+  displayUnread(chat) {
+    const through = this.readMarks.get(chat.id)?.at;
+    return (chat.readAt ?? chat.at) <= through ? 0 : chat.unread;
   }
 
   invalidate(id) {
@@ -124,7 +148,11 @@ export class Sidebar {
   }
 
   render(status, retry) {
-    const totals = unreadTotals(this.lookup.values());
+    const rows = Array.from(this.lookup.values(), chat => {
+      const unread = this.displayUnread(chat);
+      return unread === chat.unread ? chat : {...chat, unread};
+    });
+    const totals = unreadTotals(rows);
     for (const tab of this.tabs) {
       const section = tab.dataset.filter;
       const total = totals[section];
@@ -139,7 +167,7 @@ export class Sidebar {
     this.visible.clear();
     const currentFocus = this.list.contains(document.activeElement) ? document.activeElement.dataset.id : null;
     const query = $("filter").value.trim().toLocaleLowerCase("ru");
-    const chats = Array.from(this.lookup.values()).filter(chat => {
+    const chats = rows.filter(chat => {
       if (this.filter === "direct" && !direct(chat)) return false;
       if (this.filter === "channels" && direct(chat)) return false;
       if (this.filter === "unread" && chat.unread <= 0) return false;

@@ -32,6 +32,40 @@ FunctionEnd
 
 Function .onInit
     !insertmacro wails.checkArchitecture
+    Call WaitForUpdateProcess
+FunctionEnd
+
+Function WaitForUpdateProcess
+    ${GetParameters} $R0
+    ClearErrors
+    ${GetOptions} $R0 "/WAITPID=" $0
+    IfErrors wait_done
+    IntCmp $0 0 wait_failed wait_failed
+
+    SetRegView 64
+    ReadRegStr $R1 HKCU "${UNINST_KEY}" "DisplayIcon"
+    StrCmp $R1 "" wait_failed
+    ${GetParent} "$R1" $INSTDIR
+    IfFileExists "$INSTDIR\${PRODUCT_EXECUTABLE}" 0 wait_failed
+
+    ; SYNCHRONIZE keeps a reference to the old process until it exits.
+    System::Call 'kernel32::OpenProcess(i 0x00100000, i 0, i r0) p .r1 ?e'
+    Pop $2
+    StrCmp $1 0 wait_missing
+    System::Call 'kernel32::WaitForSingleObject(p r1, i 30000) i .r2'
+    System::Call 'kernel32::CloseHandle(p r1)'
+    StrCmp $2 0 wait_done wait_failed
+
+    wait_missing:
+    ; ERROR_INVALID_PARAMETER means the old process has already exited.
+    StrCmp $2 87 wait_done
+
+    wait_failed:
+    SetErrorLevel 1
+    MessageBox MB_OK|MB_ICONSTOP "Не удалось дождаться закрытия MatterBeast. Откройте приложение и повторите обновление."
+    Abort
+    wait_done:
+    ClearErrors
 FunctionEnd
 
 Section

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {PeerReads, deliveryState} from "../../cmd/matterleast/frontend/read-state.js";
 import {Sidebar, unreadTotals} from "../../cmd/matterleast/frontend/sidebar.js";
+import {Workspace} from "../../cmd/matterleast/frontend/workspace.js";
 
 test("tab totals count messages across all conversations before filtering", () => {
   const rows = [
@@ -12,23 +13,78 @@ test("tab totals count messages across all conversations before filtering", () =
   assert.deepEqual(unreadTotals([]), {direct: 0, channels: 0, unread: 0});
 });
 
-test("a sidebar request in flight cannot undo a read or hide a later message", async () => {
+function sidebarFixture(...chats) {
   const sidebar = Object.create(Sidebar.prototype);
-  const chat = {id: "chat", kind: "D", at: 5, unread: 2};
-  const next = {id: "next", kind: "D", at: 5, unread: 1};
   sidebar.key = "session";
-  sidebar.lookup = new Map([[chat.id, chat], [next.id, next]]);
+  sidebar.lookup = new Map(chats.map(chat => [chat.id, chat]));
+  sidebar.readMarks = new Map();
   sidebar.list = {setAttribute() {}};
   sidebar.render = () => {};
-  const snapshot = [{...chat}, {...next, at: 8, unread: 1}];
-  sidebar.api = {Conversations: async () => snapshot};
+  return sidebar;
+}
+
+test("pending and confirmed reads suppress stale counts while newer roots remain unread", async () => {
+  const chat = {id:"chat", kind:"D", at:8, readAt:5, unread:2};
+  const sidebar = sidebarFixture(chat);
+  sidebar.api = {Conversations: async () => [{...chat}]};
   const sync = sidebar.sync();
-  sidebar.read("chat", 5);
-  sidebar.read("next", 5);
+  const ticket = sidebar.beginRead("chat", {id:"root", at:5});
+  assert.ok(ticket, "thread activity does not prevent reading the latest root");
+  assert.equal(sidebar.displayUnread(chat), 0);
+  assert.equal(sidebar.beginRead("chat", {id:"root", at:5}), undefined);
   await sync;
-  sidebar.read("next", 5);
-  assert.equal(sidebar.lookup.get("chat").unread, 0);
-  assert.equal(sidebar.lookup.get("next").unread, 1);
+  assert.equal(sidebar.displayUnread(sidebar.lookup.get("chat")), 0);
+  sidebar.finishRead("chat", ticket, true);
+  await sidebar.sync();
+  assert.equal(sidebar.displayUnread(sidebar.lookup.get("chat")), 0);
+  sidebar.api.Conversations = async () => [{...chat, at:10, readAt:10, unread:1}];
+  await sidebar.sync();
+  assert.equal(sidebar.displayUnread(sidebar.lookup.get("chat")), 1);
+  assert.equal(sidebar.beginRead("chat", {id:"root", at:5}), undefined);
+});
+
+test("a failed request and explicit mark-unread restore the server count", () => {
+  const chat = {id:"chat", readAt:5, unread:2};
+  const sidebar = sidebarFixture(chat);
+  const root = {id:"root", at:5};
+  sidebar.finishRead(chat.id, sidebar.beginRead(chat.id, root), false);
+  assert.equal(sidebar.displayUnread(chat), 2);
+  const pending = sidebar.beginRead(chat.id, root);
+  sidebar.markUnread(chat.id);
+  sidebar.finishRead(chat.id, pending, true);
+  assert.equal(sidebar.displayUnread(chat), 2);
+});
+
+test("opening the latest posts clears the count before the server replies", async t => {
+  const document = globalThis.document;
+  globalThis.document = {hidden:false, hasFocus:() => true, getElementById:() => ({
+    getBoundingClientRect:() => ({width:500}),
+  })};
+  t.after(() => { globalThis.document = document; });
+  const chat = {id:"chat", readAt:5, unread:2};
+  const sidebar = sidebarFixture(chat);
+  const workspace = Object.assign(Object.create(Workspace.prototype), {
+    sidebar, key:sidebar.key, chat, visit:Symbol(), around:true,
+    timeline:{bottom:() => true, order:[{id:"root", at:5}]},
+  });
+  let resolveRead;
+  workspace.api = {MarkRead: () => new Promise(resolve => { resolveRead = resolve; })};
+  await workspace.markRead();
+  assert.equal(sidebar.displayUnread(chat), 2, "opening older history does not clear a count");
+  workspace.around = false;
+  const pending = workspace.markRead();
+  assert.equal(sidebar.displayUnread(chat), 0);
+  workspace.visit = Symbol();
+  const next = {...chat, readAt:7, unread:1};
+  sidebar.lookup.set(chat.id, next);
+  workspace.timeline.order.push({id:"next", at:7});
+  let nextReads = 0;
+  workspace.api.MarkRead = async () => { nextReads++; };
+  assert.equal(sidebar.displayUnread(next), 1);
+  resolveRead();
+  await pending;
+  assert.equal(nextReads, 1, "the newer visible message is acknowledged even after reopening the chat");
+  assert.equal(sidebar.displayUnread(next), 0);
 });
 
 test("a read marker covers only earlier root posts and never replaces an explicit acknowledgement", () => {

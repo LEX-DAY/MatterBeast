@@ -7,7 +7,7 @@
   "info": {
     "companyName": "MatterBeast",
     "productName": "MatterBeast",
-    "productVersion": "0.3.2",
+    "productVersion": "0.3.3",
     "protocols": [
       {
         "scheme": "mattermost",

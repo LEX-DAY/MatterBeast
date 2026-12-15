@@ -94,8 +94,11 @@ func TestReadProgressWithHiddenViewTime(t *testing.T) {
 
 func TestConversationBadgeUsesRootOrMentionCount(t *testing.T) {
 	s := &session{}
-	chat := mattermost.Channel{ID: "test", Type: "P", TotalRoots: 20, TotalCount: 30}
+	chat := mattermost.Channel{ID: "test", Type: "P", LastRootAt: 50, LastPostAt: 80, TotalRoots: 20, TotalCount: 30}
 	member := mattermost.Membership{ReadCount: 19, ReadRoots: 18, MentionCount: 1}
+	if row := s.conversation(chat, map[string]mattermost.Membership{chat.ID: member}, nil); row.ReadAt != 50 || row.At != 80 {
+		t.Fatalf("read watermark must use root activity while sort time uses all posts: %+v", row)
+	}
 	unread := func() int {
 		return s.conversation(chat, map[string]mattermost.Membership{chat.ID: member}, nil).Unread
 	}
@@ -106,6 +109,12 @@ func TestConversationBadgeUsesRootOrMentionCount(t *testing.T) {
 	if unread() != 1 {
 		t.Fatal("did not respect mention-only setting")
 	}
+	rootMentions := 0
+	member.RootMentions = &rootMentions
+	if unread() != 0 {
+		t.Fatal("included mentions in collapsed replies")
+	}
+	member.RootMentions = nil
 	member.MentionCount = -1
 	if unread() != 0 {
 		t.Fatal("negative badge")

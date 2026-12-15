@@ -44,6 +44,7 @@ type Channel struct {
 	DisplayName string `json:"display_name"`
 	Header      string `json:"header"`
 	LastPostAt  int64  `json:"last_post_at"`
+	LastRootAt  int64  `json:"last_root_post_at"`
 	TotalCount  int    `json:"total_msg_count"`
 	TotalRoots  int    `json:"total_msg_count_root"`
 }
@@ -55,6 +56,7 @@ type Membership struct {
 	ReadCount    int              `json:"msg_count"`
 	ReadRoots    int              `json:"msg_count_root"`
 	MentionCount int              `json:"mention_count"`
+	RootMentions *int             `json:"mention_count_root"`
 	Notify       NotifyProperties `json:"notify_props"`
 }
 
