@@ -131,10 +131,14 @@ export class Drafts {
     form.querySelector(".media").onclick = event => this.picker.toggle(reply, event.currentTarget);
   }
 
-  insert(reply, text) {
+  insert(reply, text, block = false) {
     const input = $(reply ? "reply-draft" : "draft");
     const draft = this.draft(reply);
     if (!draft || draft.sending) return;
+    if (block) {
+      input.setSelectionRange(input.value.length, input.value.length);
+      if (input.value.trim()) text = "\n\n" + text;
+    }
     const {selectionStart, selectionEnd, maxLength} = input;
     const remaining = maxLength - input.value.length + selectionEnd - selectionStart;
     const value = text.replace(/\r\n?/g, "\n").slice(0, remaining).replace(/[\uD800-\uDBFF]$/, "");

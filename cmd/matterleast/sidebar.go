@@ -21,6 +21,7 @@ type Conversation struct {
 	Notify      string `json:"notify"`
 	Silent      bool   `json:"silent"`
 	Favorite    bool   `json:"favorite"`
+	ServerMuted bool   `json:"serverMuted"`
 }
 
 func (d *Desktop) Conversations(key string) ([]Conversation, error) {
@@ -47,23 +48,31 @@ func (d *Desktop) Conversations(key string) ([]Conversation, error) {
 		}
 	}
 	favorites := make(map[string]bool)
+	muted := make(map[string]bool)
+	profile := s.notificationProfile()
 	for _, team := range s.listTeams() {
 		categories, err := s.client.Categories(s.ctx, team.ID)
 		if err != nil {
 			continue
 		}
 		for _, category := range categories {
-			if category.Type == "favorites" {
-				for _, id := range category.IDs {
-					favorites[id] = true
-				}
+			for _, id := range category.IDs {
+				favorites[id] = favorites[id] || category.Type == "favorites"
+				muted[id] = muted[id] || category.Muted
 			}
 		}
 	}
 	rows := make([]Conversation, 0, len(channels))
 	for _, channel := range channels {
 		if mattermost.ValidID(channel.ID) {
-			rows = append(rows, s.conversation(channel, members, favorites))
+			row := s.conversation(channel, members, favorites)
+			row.ServerMuted = muted[channel.ID]
+			row.Notify, row.Silent = "none", true
+			if member, ok := members[channel.ID]; ok {
+				row.ServerMuted = row.ServerMuted || member.Notify.MarkUnread == "mention"
+				row.Notify, row.Silent = channelNotifications(profile, member.Notify, row.ServerMuted)
+			}
+			rows = append(rows, row)
 		}
 	}
 	sort.SliceStable(rows, func(i, j int) bool {
@@ -117,11 +126,6 @@ func (s *session) conversation(channel mattermost.Channel, members map[string]ma
 	}
 	if member, ok := members[channel.ID]; ok {
 		item.UnreadKnown = true
-		item.Notify = member.Notify.Desktop
-		item.Silent = member.Notify.Sound == "off"
-		if member.Notify.MarkUnread == "mention" && item.Notify != "none" {
-			item.Notify = "mention"
-		}
 		total, cursor := channelCounts(channel, member)
 		item.Unread = max(total-cursor, 0)
 		if member.Notify.MarkUnread == "mention" {

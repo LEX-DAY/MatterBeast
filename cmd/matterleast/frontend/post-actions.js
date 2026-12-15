@@ -74,11 +74,16 @@ export function setupPostActions(timeline) {
     const add = (label, glyph, action, cls = "") => popup.append(button(label, "menu-action " + cls, action, glyph));
     if (context) {
       if (actions.thread) add("Ответить в ветке", "reply", () => actions.thread(post.rootID || post.id));
-      if (post.text) {
+      if (post.text || post.cards?.length) {
         const selection = document.getSelection();
         const text = row.contains(selection?.anchorNode) && row.contains(selection?.focusNode) && selection.toString();
-        add(text ? "Копировать выделенное" : "Копировать текст", "copy", () => actions.copy(text || post.text));
+        const quote = text || post.text || [...row.querySelectorAll(".message-card")].map(card => card.innerText).join("\n");
+        if (quote) {
+          add("Ответить с цитатой", "quote", () => actions.quote(post, quote));
+          add(text ? "Копировать выделенное" : "Копировать текст", "copy", () => actions.copy(quote));
+        }
       }
+      if (actions.canForward()) add("Переслать", "arrow", () => actions.forward(post));
       const file = post.files?.[Number(context.target?.closest(".post-file")?.dataset.index || 0)];
       if (file) add("Сохранить файл", "file", () => actions.download(file));
       if (post.avatar) add("Профиль автора", "group", () => actions.profile(post.avatar));

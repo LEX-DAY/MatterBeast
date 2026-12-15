@@ -1,13 +1,25 @@
 import {errorText} from "./dom.js";
+import {quotePost} from "./forward.js";
 
 export function messageActions(ws, remove) {
   const {api, notify} = ws;
   const pending = new Set();
+  const download = async file => {
+    try {
+      if (await api.Save(ws.key, file.id)) notify("Вложение сохранено");
+    } catch (error) {
+      notify(errorText(error));
+    }
+  };
   return {
     edit: post => ws.editPost(post), remove,
+    quote: (post, text) => quotePost(ws, post, text),
+    forward: post => ws.forward.open(post),
+    canForward: () => ws.chat?.kind === "O",
     url: raw => api.OpenURL(raw).catch(error => notify(errorText(error))),
-    download: file => ws.download(file),
-    view: file => ws.viewer.open(ws.key, file, () => ws.download(file)),
+    download,
+    view: file => ws.viewer.open(ws.key, file, () => download(file)),
+    call: () => ws.calls.open(),
     self: () => ws.userID,
     tips: ws.presence.tips,
     reactions: ws.reactions,

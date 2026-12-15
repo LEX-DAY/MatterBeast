@@ -13,12 +13,14 @@ export function alertSettings(data, now = Date.now()) {
 }
 
 export function alertFor(change, chat, settings, visible, dnd, now = Date.now()) {
-  const {alert, kind, channel} = change;
+  const {alert, kind, channel, root} = change;
   const {mode, muted, preview} = settings;
-  if (!alert || kind !== "posted" || visible || dnd || mode === "off" || chat?.notify === "none" ||
+  if (!alert || kind !== "posted" || visible || dnd || mode === "off" || chat?.serverMuted ||
+      !["all", "mention"].includes(chat?.notify) ||
       muted[channel] === -1 || muted[channel] > now) return null;
-  const important = alert.direct || ["D", "G"].includes(chat?.kind) || Boolean(alert.mention);
-  if (chat?.notify === "mention" && !important) return null;
+  const important = Boolean(alert.mention || (!root && (alert.direct || ["D", "G"].includes(chat.kind))));
+  if (root && !alert.mention && !alert.followed) return null;
+  if (chat.notify === "mention" && !important && !alert.followed) return null;
   const title = chat?.title || alert.sender || "MatterBeast";
   const prefix = chat?.kind !== "D" && alert.sender && alert.sender !== title ? alert.sender + " · " : "";
   return {title, body: preview ? prefix + (alert.text || "Новое сообщение") : "Новое сообщение",
@@ -115,14 +117,14 @@ export class Notifications {
     const chat = this.ws.chat;
     if (!chat) return;
     const until = this.settings.muted[chat.id];
-    const title = until === -1 ? "Уведомления отключены" :
+    const title = chat.serverMuted ? "Отключено в Mattermost" : until === -1 ? "Уведомления отключены" :
       until ? "Без уведомлений до " + new Date(until).toLocaleString("ru", {dateStyle:"short", timeStyle:"short"}) :
       "Уведомления чата";
     const control = $("mute-chat");
     control.hidden = false;
     control.title = title;
     control.setAttribute("aria-label", title);
-    control.replaceChildren(icon(until ? "muted" : "bell"));
+    control.replaceChildren(icon(until || chat.serverMuted ? "muted" : "bell"));
     fillIcons(control);
     $("mute-title").textContent = title;
     $("mute-name").textContent = chat.title;

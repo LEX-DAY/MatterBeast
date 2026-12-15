@@ -10,6 +10,8 @@ import {Notifications} from "./notifications.js";
 import {Profiles} from "./profiles.js";
 import {ReactionPicker} from "./reaction-picker.js";
 import {messageActions} from "./message-actions.js";
+import {ForwardDialog} from "./forward.js";
+import {Calls} from "./calls.js";
 
 export class Workspace {
   constructor(api, notify, remove) {
@@ -25,8 +27,10 @@ export class Workspace {
     this.profiles = new Profiles(this);
     this.reactions = new ReactionPicker(api, notify);
     this.notifications = new Notifications(this);
-    this.sidebar.isMuted = id => Boolean(this.notifications.settings?.muted[id]);
-    const actions = messageActions(this, remove);
+    this.forward = new ForwardDialog(this);
+    this.calls = new Calls(this);
+    this.sidebar.isMuted = id => Boolean(this.notifications.settings?.muted[id] || this.sidebar.lookup.get(id)?.serverMuted);
+    const actions = this.messageActions = messageActions(this, remove);
     this.timeline = new Timeline($("timeline"), {
       ...actions, older: () => this.older(), thread: id => this.panel("thread", id),
       trim: older => { if (older) this.around = true; },
@@ -59,6 +63,8 @@ export class Workspace {
   }
 
   reset(key, userID, server) {
+    this.calls.select(null);
+    this.forward.close();
     this.viewer.close();
     this.key = key;
     this.userID = userID;
@@ -95,6 +101,7 @@ export class Workspace {
     const visit = this.visit = Symbol();
     this.reactions.close();
     this.chat = chat;
+    this.calls.select(chat);
     $("chat-info").disabled = false;
     this.notifications.select();
     this.around = Boolean(focus);
@@ -241,7 +248,6 @@ export class Workspace {
     this.search.close();
     $("search-chat-button").setAttribute("aria-expanded", "false");
     $("drawer-posts").hidden = false;
-    const drawer = $("drawer");
     const visit = this.panelVisit = Symbol();
     this.panelKind = kind;
     this.root = root;
@@ -251,7 +257,7 @@ export class Workspace {
     $("reply").hidden = kind !== "thread";
     $("pins-button").setAttribute("aria-expanded", String(kind === "pinned"));
     this.drafts.show(true);
-    drawer.hidden = false;
+    $("drawer").hidden = false;
     $("close-drawer").focus();
     $("drawer-posts").replaceChildren(empty("Загружаем сообщения"));
     try {
@@ -357,7 +363,12 @@ export class Workspace {
 
   changed(change) {
     const {channel, id, root, kind, user, status} = change;
-    if (kind === "user_updated") return this.presence.tips.receive(user, status);
+    if (kind.startsWith("custom_com.mattermost.calls_")) return this.calls.changed(change);
+    if (kind === "user_updated" || kind === "notification_profile_updated") {
+      if (kind === "user_updated") this.presence.tips.receive(user, status);
+      if (user === this.userID) this.sidebar.sync();
+      return;
+    }
     if (kind === "status_change") return this.presence.receive(user, status);
     if (kind === "posted") this.notifications.receive(change);
     if (kind.startsWith("post_acknowledgement_") || kind.startsWith("reaction_")) {
@@ -384,11 +395,4 @@ export class Workspace {
     }
   }
 
-  async download(file) {
-    try {
-      if (await this.api.Save(this.key, file.id)) this.notify("Вложение сохранено");
-    } catch (error) {
-      this.notify(errorText(error));
-    }
-  }
 }

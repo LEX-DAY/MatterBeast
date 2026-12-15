@@ -36,6 +36,8 @@ type Message struct {
 	StatusNote       string                `json:"statusNote,omitempty"`
 	Text             string                `json:"text"`
 	RootID           string                `json:"rootID,omitempty"`
+	Cards            []MessageCard         `json:"cards,omitempty"`
+	CallInProgress   bool                  `json:"callInProgress,omitempty"`
 }
 
 type History struct {
@@ -205,6 +207,9 @@ func (s *session) messages(lists ...mattermost.PostList) []Message {
 			if post, ok := list.Posts[id]; ok && mattermost.ValidID(post.ID) && post.DeleteAt == 0 {
 				posts[id] = post
 				authors = append(authors, post.UserID)
+				if original, ok := permalinkPreview(post); ok {
+					authors = append(authors, original.UserID)
+				}
 			}
 		}
 	}
@@ -245,7 +250,8 @@ func (s *session) message(post mattermost.Post) Message {
 	return Message{post.ID, user.Label(), user.ID, post.CreateAt, renderMarkdown(post.Message),
 		post.EditAt > 0, post.UserID == s.User.ID, strings.HasPrefix(post.Type, "system_"), post.ReplyCount,
 		orderedPostFiles(post.FileIDs, post.Metadata.Files), post.Metadata.Emojis,
-		post.Metadata.Priority.RequestedAck, acknowledgements, post.Metadata.Reactions, note, post.Message, post.RootID}
+		post.Metadata.Priority.RequestedAck, acknowledgements, post.Metadata.Reactions, note, post.Message, post.RootID,
+		s.messageCards(post), post.CallInProgress()}
 }
 
 func (s *session) postFiles(post mattermost.Post) ([]mattermost.File, error) {

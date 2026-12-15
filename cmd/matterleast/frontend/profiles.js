@@ -132,7 +132,7 @@ export class Profiles {
         for (const file of page.files || []) {
           if (this.seen.has(file.id)) continue;
           this.seen.add(file.id);
-          const download = () => this.ws.download(file);
+          const download = () => this.ws.messageActions.download(file);
           if (isImage(file)) {
             const tile = button(file.name, "profile-image", () => this.ws.viewer.open(key, file, download), "", true);
             const {image} = postImage(key, file, false, () => tile.replaceWith(button(file.name, "file-chip", download)));
