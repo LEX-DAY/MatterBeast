@@ -114,6 +114,8 @@ func (c *Client) View(ctx context.Context, id string) error {
 	if !ValidID(id) {
 		return errInvalid
 	}
-	_, err := c.json(ctx, http.MethodPost, "/channels/members/me/view", nil, map[string]string{"channel_id": id}, nil)
+	_, err := c.json(ctx, http.MethodPost, "/channels/members/me/view", nil, map[string]any{
+		"channel_id": id, "collapsed_threads_supported": true,
+	}, nil)
 	return err
 }

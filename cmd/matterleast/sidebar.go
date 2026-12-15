@@ -16,6 +16,7 @@ type Conversation struct {
 	Peer        string `json:"peer"`
 	Kind        string `json:"kind"`
 	At          int64  `json:"at"`
+	ReadAt      int64  `json:"readAt"`
 	Unread      int    `json:"unread"`
 	UnreadKnown bool   `json:"unreadKnown"`
 	Notify      string `json:"notify"`
@@ -89,7 +90,10 @@ func (d *Desktop) Conversations(key string) ([]Conversation, error) {
 
 func (s *session) conversation(channel mattermost.Channel, members map[string]mattermost.Membership, favorites map[string]bool) Conversation {
 	item := Conversation{ID: channel.ID, Title: channel.DisplayName, Kind: channel.Type,
-		At: channel.LastPostAt, Favorite: favorites[channel.ID], Subtitle: "Канал"}
+		At: channel.LastPostAt, ReadAt: channel.LastRootAt, Favorite: favorites[channel.ID], Subtitle: "Канал"}
+	if item.ReadAt == 0 {
+		item.ReadAt = item.At
+	}
 	if channel.Header != "" {
 		item.Subtitle = channel.Header
 	} else if channel.TeamID != "" {
@@ -129,7 +133,13 @@ func (s *session) conversation(channel mattermost.Channel, members map[string]ma
 		total, cursor := channelCounts(channel, member)
 		item.Unread = max(total-cursor, 0)
 		if member.Notify.MarkUnread == "mention" {
-			item.Unread = max(member.MentionCount, 0)
+			mentions := member.MentionCount
+			if member.RootMentions != nil {
+				mentions = *member.RootMentions
+			} else {
+				item.ReadAt = item.At
+			}
+			item.Unread = max(mentions, 0)
 		}
 	}
 	return item

@@ -17,12 +17,13 @@ const credentialService = "MatterLeast.Go"
 const credentialName = "session-v1"
 
 type Desktop struct {
-	mu      sync.RWMutex
-	auth    sync.Mutex
-	ctx     context.Context
-	session *session
-	link    *linkRequest
-	alerts  notificationService
+	mu       sync.RWMutex
+	auth     sync.Mutex
+	ctx      context.Context
+	session  *session
+	link     *linkRequest
+	alerts   notificationService
+	updateMu sync.Mutex
 }
 
 type session struct {

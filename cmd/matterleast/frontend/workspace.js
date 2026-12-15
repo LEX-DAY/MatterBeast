@@ -71,7 +71,6 @@ export class Workspace {
     this.chat = null;
     this.around = false;
     this.visit = Symbol();
-    this.lastRead = null;
     this.notifications.reset(key, userID, server);
     this.reactions.reset(key, userID, server);
     this.presence.reset(key, userID);
@@ -105,7 +104,6 @@ export class Workspace {
     $("chat-info").disabled = false;
     this.notifications.select();
     this.around = Boolean(focus);
-    this.lastRead = null;
     this.closePanel();
     this.sidebar.select(chat);
     $("workspace").classList.add("chat-open");
@@ -191,19 +189,18 @@ export class Workspace {
         !$("timeline").getBoundingClientRect().width) return;
     const chat = this.chat.id;
     const last = this.timeline.order.at(-1);
-    const stamp = chat + ":" + last.id;
+    const ticket = this.sidebar.beginRead(chat, last);
+    if (!ticket) return;
     const key = this.key;
-    if (this.lastRead === stamp || this.readPending === stamp) return;
     const visit = this.visit;
-    this.readPending = stamp;
     try {
       await this.api.MarkRead(key, chat);
-      if (key === this.key) this.sidebar.read(chat, last.at);
-      if (visit === this.visit) this.lastRead = stamp;
+      if (key !== this.key) return;
+      this.sidebar.finishRead(chat, ticket, true);
+      if (this.chat?.id === chat && this.timeline.order.at(-1)?.id !== last.id) this.markRead();
     } catch (error) {
+      if (key === this.key) this.sidebar.finishRead(chat, ticket, false);
       if (visit === this.visit) this.notify(errorText(error));
-    } finally {
-      if (this.readPending === stamp) this.readPending = null;
     }
   }
 
@@ -371,6 +368,7 @@ export class Workspace {
     }
     if (kind === "status_change") return this.presence.receive(user, status);
     if (kind === "posted") this.notifications.receive(change);
+    if (kind === "post_unread") this.sidebar.markUnread(channel);
     if (kind.startsWith("post_acknowledgement_") || kind.startsWith("reaction_")) {
       const post = this.timeline.posts.get(id) || this.drawer.posts.get(id);
       if (post) this.updatePost(id);
