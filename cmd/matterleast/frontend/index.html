@@ -90,6 +90,7 @@
           <span id="chat-avatar"></span>
           <span class="chat-heading"><strong id="chat-title" tabindex="-1">Переписка</strong><span class="chat-detail"><span id="chat-subtitle"></span><span id="chat-presence" hidden></span></span></span>
         </button>
+        <button id="call-button" class="icon-button" aria-haspopup="dialog" aria-label="Звонки" title="Звонки" hidden><i data-icon="phone"></i></button>
         <button id="mute-chat" class="icon-button" aria-haspopup="dialog" aria-label="Уведомления чата" hidden></button>
         <button id="search-chat-button" class="icon-button" aria-label="Поиск сообщений в чате" title="Поиск сообщений (Ctrl+F)" aria-controls="drawer" aria-expanded="false" hidden><i data-icon="search"></i></button>
         <button id="pins-button" class="icon-button" aria-label="Закреплённые сообщения" title="Закреплённые сообщения" hidden><i data-icon="pin"></i></button>
@@ -343,6 +344,30 @@
         <button id="attachment-cancel" type="button" class="secondary">Отмена</button>
         <button id="attachment-submit" class="primary">Отправить</button>
       </footer>
+    </form>
+  </dialog>
+
+  <dialog id="call-dialog" aria-labelledby="call-title">
+    <header><h2 id="call-title">Звонки</h2><button class="icon-button" data-close aria-label="Закрыть"><i data-icon="close"></i></button></header>
+    <div class="dialog-body">
+      <p id="call-status" role="status"></p>
+      <ul class="call-features"><li id="call-video"></li><li id="call-screen"></li></ul>
+      <p class="muted">Начните звонок или присоединитесь в Mattermost. Там же можно выбрать микрофон, камеру и экран для показа.</p>
+      <p class="notice" id="call-error" role="status"></p>
+      <button id="open-call" class="primary" type="button">Открыть в браузере</button>
+    </div>
+  </dialog>
+
+  <dialog id="forward-dialog" aria-labelledby="forward-title">
+    <header><h2 id="forward-title">Переслать сообщение</h2><button class="icon-button" data-close aria-label="Закрыть"><i data-icon="close"></i></button></header>
+    <form id="forward-form" class="dialog-body">
+      <label for="forward-filter">Открытый канал</label>
+      <input id="forward-filter" type="search" placeholder="Поиск по названию" autofocus>
+      <select id="forward-destination" aria-label="Канал назначения" required></select>
+      <label for="forward-comment">Комментарий</label>
+      <textarea id="forward-comment" rows="2" maxlength="16000"></textarea>
+      <p class="notice" id="forward-note" role="status"></p>
+      <div class="form-row"><button type="button" class="secondary" data-close>Отмена</button><button id="forward-submit" class="primary">Переслать</button></div>
     </form>
   </dialog>
 

@@ -83,7 +83,7 @@ func (c *Client) Token() string  { return c.token }
 
 func (c *Client) endpoint(path string, query url.Values) string {
 	u := *c.base
-	u.Path += "/api/v4" + path
+	u.Path += path
 	u.RawQuery = query.Encode()
 	return u.String()
 }
@@ -106,6 +106,10 @@ func (e StatusError) Error() string {
 }
 
 func (c *Client) request(ctx context.Context, method, path string, query url.Values, body io.Reader, contentType string) (*http.Response, error) {
+	return c.requestAt(ctx, method, "/api/v4"+path, query, body, contentType)
+}
+
+func (c *Client) requestAt(ctx context.Context, method, path string, query url.Values, body io.Reader, contentType string) (*http.Response, error) {
 	req, err := http.NewRequestWithContext(ctx, method, c.endpoint(path, query), body)
 	if err != nil {
 		return nil, errors.New("Не удалось подготовить запрос")

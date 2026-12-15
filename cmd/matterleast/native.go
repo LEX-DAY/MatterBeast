@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/ri0n/matterleast/internal/mattermost"
 	"github.com/wailsapp/wails/v2/pkg/runtime"
@@ -100,7 +101,7 @@ type change struct {
 	Status  string         `json:"status"`
 }
 
-func statusUser(value any) (mattermost.User, bool) {
+func updatedUser(value any) (mattermost.User, bool) {
 	var user mattermost.User
 	var raw []byte
 	switch data := value.(type) {
@@ -115,7 +116,7 @@ func statusUser(value any) (mattermost.User, bool) {
 	default:
 		return user, false
 	}
-	if json.Unmarshal(raw, &user) != nil || !mattermost.ValidID(user.ID) || user.Props == nil {
+	if json.Unmarshal(raw, &user) != nil || !mattermost.ValidID(user.ID) {
 		return user, false
 	}
 	return user, true
@@ -151,7 +152,7 @@ func (d *Desktop) publish(key string, event mattermost.Event) {
 		}
 		delta.ID, delta.User = ack.PostID, ack.UserID
 	case "user_updated":
-		user, ok := statusUser(event.Data["user"])
+		user, ok := updatedUser(event.Data["user"])
 		if !ok {
 			return
 		}
@@ -159,7 +160,20 @@ func (d *Desktop) publish(key string, event mattermost.Event) {
 		if err != nil {
 			return
 		}
-		delta.User, delta.Status = user.ID, user.Props.CustomStatus
+		delta.User = user.ID
+		if user.ID == s.User.ID {
+			s.notifyMu.Lock()
+			s.notifyUntil = time.Time{}
+			s.notifyMu.Unlock()
+		}
+		if user.Props == nil {
+			if user.ID != s.User.ID {
+				return
+			}
+			delta.Kind = "notification_profile_updated"
+			break
+		}
+		delta.Status = user.Props.CustomStatus
 		s.mu.Lock()
 		if existing, ok := s.profiles[user.ID]; ok {
 			existing.Props = user.Props
@@ -178,6 +192,10 @@ func (d *Desktop) publish(key string, event mattermost.Event) {
 		}
 	case "channel_updated", "channel_created", "channel_deleted", "direct_added", "group_added",
 		"user_added", "user_removed", "sidebar_category_updated":
+	case "custom_com.mattermost.calls_call_start", "custom_com.mattermost.calls_call_end":
+		if !mattermost.ValidID(delta.Channel) {
+			return
+		}
 	default:
 		return
 	}

@@ -1,20 +1,24 @@
 package mattermost
 
-import "strings"
+import (
+	"encoding/json"
+	"strings"
+)
 
 type UserProps struct {
 	CustomStatus string `json:"customStatus"`
 }
 
 type User struct {
-	Props     *UserProps `json:"props,omitempty"`
-	ID        string     `json:"id"`
-	Username  string     `json:"username"`
-	Position  string     `json:"position"`
-	Email     string     `json:"email"`
-	Nickname  string     `json:"nickname"`
-	FirstName string     `json:"first_name"`
-	LastName  string     `json:"last_name"`
+	Notify    *NotifyProperties `json:"notify_props,omitempty"`
+	Props     *UserProps        `json:"props,omitempty"`
+	ID        string            `json:"id"`
+	Username  string            `json:"username"`
+	Position  string            `json:"position"`
+	Email     string            `json:"email"`
+	Nickname  string            `json:"nickname"`
+	FirstName string            `json:"first_name"`
+	LastName  string            `json:"last_name"`
 }
 
 func (u User) Label() string {
@@ -45,22 +49,25 @@ type Channel struct {
 }
 
 type Membership struct {
-	ID           string `json:"channel_id"`
-	UserID       string `json:"user_id"`
-	LastViewedAt int64  `json:"last_viewed_at"`
-	ReadCount    int    `json:"msg_count"`
-	ReadRoots    int    `json:"msg_count_root"`
-	MentionCount int    `json:"mention_count"`
-	Notify       struct {
-		Desktop    string `json:"desktop"`
-		Sound      string `json:"desktop_sound"`
-		MarkUnread string `json:"mark_unread"`
-	} `json:"notify_props"`
+	ID           string           `json:"channel_id"`
+	UserID       string           `json:"user_id"`
+	LastViewedAt int64            `json:"last_viewed_at"`
+	ReadCount    int              `json:"msg_count"`
+	ReadRoots    int              `json:"msg_count_root"`
+	MentionCount int              `json:"mention_count"`
+	Notify       NotifyProperties `json:"notify_props"`
+}
+
+type NotifyProperties struct {
+	Desktop    string `json:"desktop"`
+	Sound      string `json:"desktop_sound"`
+	MarkUnread string `json:"mark_unread"`
 }
 
 type Category struct {
-	Type string   `json:"type"`
-	IDs  []string `json:"channel_ids"`
+	Type  string   `json:"type"`
+	IDs   []string `json:"channel_ids"`
+	Muted bool     `json:"muted"`
 }
 
 type Post struct {
@@ -77,10 +84,15 @@ type Post struct {
 	Type       string   `json:"type"`
 	FileIDs    []string `json:"file_ids"`
 	Pinned     bool     `json:"is_pinned"`
-	Metadata   struct {
-		Files     []File     `json:"files"`
-		Reactions []Reaction `json:"reactions"`
-		Emojis    []Emoji    `json:"emojis"`
+	Props      struct {
+		Attachments []MessageAttachment `json:"attachments"`
+		CallEndAt   json.RawMessage     `json:"end_at"`
+	} `json:"props"`
+	Metadata struct {
+		Embeds    []PostEmbed `json:"embeds"`
+		Files     []File      `json:"files"`
+		Reactions []Reaction  `json:"reactions"`
+		Emojis    []Emoji     `json:"emojis"`
 		Priority  struct {
 			RequestedAck bool `json:"requested_ack"`
 		} `json:"priority"`

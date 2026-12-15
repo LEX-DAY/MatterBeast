@@ -85,8 +85,6 @@ export class Sidebar {
         const previous = this.lookup.get(chat.id);
         if (chat.unreadKnown === false) {
           chat.unread = previous?.unread || 0;
-          chat.notify = previous?.notify;
-          chat.silent = previous?.silent;
         }
         if (chat.at <= readDuringSync.get(chat.id)) chat.unread = 0;
         return [chat.id, chat];

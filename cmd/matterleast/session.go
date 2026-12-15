@@ -7,6 +7,7 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+	"time"
 
 	"github.com/ri0n/matterleast/internal/mattermost"
 	"github.com/wailsapp/wails/v2/pkg/runtime"
@@ -34,6 +35,9 @@ type session struct {
 	mu            sync.Mutex
 	profiles      map[string]mattermost.User
 	teams         []mattermost.Team
+	notifyMu      sync.Mutex
+	notifyUntil   time.Time
+	notifyProfile *mattermost.NotifyProperties
 }
 
 type SessionInfo struct {

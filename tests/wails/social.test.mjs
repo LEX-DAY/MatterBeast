@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {alertFor, alertSettings, Notifications} from "../../cmd/matterleast/frontend/notifications.js";
+import {quotedText} from "../../cmd/matterleast/frontend/forward.js";
 import {groupedReactions} from "../../cmd/matterleast/frontend/post-actions.js";
 import {fitScale} from "../../cmd/matterleast/frontend/image-viewer.js";
 
@@ -46,13 +47,14 @@ test("status notes handle Mattermost expiry, permanent status and invalid data",
 
 const channel = "c".repeat(26);
 const change = {kind:"posted", channel, id:"post", alert:{sender:"someone", text:"message"}};
-const chat = {kind:"O", title:"Announcements"};
+const chat = {kind:"O", title:"Announcements", notify:"all"};
 
 test("sound, mentions, private previews and channel preferences", () => {
   const standard = alertSettings(null);
   assert.deepEqual(alertFor(change, chat, standard), {title:chat.title, body:"Новое сообщение", audible:true});
   for (const setting of [{notify:"none"}, {notify:"mention"}]) assert.equal(alertFor(change, setting, standard), null);
-  assert.equal(alertFor(change, {silent:true}, standard).audible, false);
+  assert.equal(alertFor(change, {...chat, silent:true}, standard).audible, false);
+  assert.equal(alertFor(change, undefined, standard), null);
   assert.equal(alertFor(change, chat, standard, true), null);
   assert.equal(alertFor(change, chat, standard, false, true), null);
   assert.equal(alertFor(change, chat, alertSettings({mode:"off"})), null);
@@ -60,8 +62,23 @@ test("sound, mentions, private previews and channel preferences", () => {
   const important = alertSettings({mode:"important", preview:true});
   assert.equal(alertFor(change, chat, important).audible, false);
   assert.equal(alertFor(change, chat, important).body, "someone · message");
-  assert.equal(alertFor(change, {kind:"D"}, important).audible, true);
+  assert.equal(alertFor(change, {kind:"D", notify:"mention"}, important).audible, true);
   assert.equal(alertFor({...change,alert:{mention:true}}, {notify:"mention"}, important).audible,true);
+});
+
+test("thread replies require a server mention or desktop follower notification", () => {
+  const settings = alertSettings(null);
+  const reply = {...change, root:"thread"};
+  assert.equal(alertFor(reply, chat, settings), null);
+  assert.equal(alertFor(reply, {...chat, kind:"D"}, settings), null);
+  assert.ok(alertFor({...reply, alert:{followed:true}}, {...chat, notify:"mention"}, settings));
+  assert.ok(alertFor({...reply, alert:{mention:true}}, {...chat, notify:"mention"}, settings));
+  assert.equal(alertFor({...reply, alert:{mention:true, followed:true}}, {...chat, notify:"none"}, settings), null);
+});
+
+test("quoted selections keep their paragraph boundaries in a thread draft", () => {
+  assert.equal(quotedText(" First\r\n\r\nSecond "), "> First\n> \n> Second\n\n");
+  assert.equal(quotedText("x".repeat(999) + "😀"), "> " + "x".repeat(999) + "\n\n");
 });
 
 test("per-channel mute expires, permanent mute survives reload", () => {
@@ -81,7 +98,7 @@ test("repeated socket events and stale sessions do not create duplicate or actio
   alerts.settings = alertSettings(null);
   alerts.seen = new Set();
   alerts.targets = new Map();
-  alerts.ws = {key:"old",sidebar:{lookup:new Map()},presence:{entries:new Map()},
+  alerts.ws = {key:"old",sidebar:{lookup:new Map([[channel, chat]])},presence:{entries:new Map()},
     api:{Notify:async () => { count++; return "token"; }}};
   const first = alerts.receive(change);
   alerts.ws.key = "new";

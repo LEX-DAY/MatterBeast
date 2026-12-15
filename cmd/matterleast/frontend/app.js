@@ -253,6 +253,7 @@ async function start() {
       workspace.sidebar.sync();
       workspace.presence.refresh(true);
       workspace.reads.refresh();
+      workspace.calls.refresh(workspace.calls.dialog.open);
       workspace.refresh();
       workspace.refreshPanel();
     }

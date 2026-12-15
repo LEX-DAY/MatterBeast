@@ -176,16 +176,12 @@ export class Timeline {
     if (historyStart) this.paging.observe(historyStart);
   }
 
-  message(post) {
-    const row = element("article", post.system ? "system-message" : "post");
-    row.dataset.post = post.id;
-    row.tabIndex = -1;
-    if (post.id === this.highlighted) row.classList.add("highlight");
+  content(html, emojis) {
     const content = element("div", "content");
     const parsed = document.createElement("template");
-    parsed.innerHTML = post.html;
+    parsed.innerHTML = html || "";
     for (const img of parsed.content.querySelectorAll("img")) img.replaceWith(document.createTextNode(img.alt));
-    renderEmojis(parsed.content, this.key, post.emojis);
+    renderEmojis(parsed.content, this.key, emojis);
     linkBareAddresses(parsed.content);
     renderCode(parsed.content, this.actions.copy);
     for (const anchor of parsed.content.querySelectorAll("a[href]")) {
@@ -205,6 +201,27 @@ export class Timeline {
       }
     }
     content.append(parsed.content);
+    return content;
+  }
+
+  card(card, emojis) {
+    const box = element("blockquote", "message-card");
+    if (card.author) box.append(element("div", "muted", card.author));
+    if (card.title) {
+      const link = /^(https?:\/\/|mattermost:\/\/)/i.test(card.link || "");
+      box.append(link ? button(card.title, "card-link", () => this.actions.url(card.link)) :
+        element("strong", "", card.title));
+    }
+    if (card.html) box.append(this.content(card.html, emojis));
+    return box;
+  }
+
+  message(post) {
+    const row = element("article", post.system ? "system-message" : "post");
+    row.dataset.post = post.id;
+    row.tabIndex = -1;
+    if (post.id === this.highlighted) row.classList.add("highlight");
+    const content = this.content(post.html, post.emojis);
     if (post.system) {
       row.append(content);
       return row;
@@ -217,7 +234,7 @@ export class Timeline {
     }
     const bubble = element("div", "bubble");
     const pictureOnly = post.files?.length === 1 && isImage(post.files[0]) && !isGIF(post.files[0]) &&
-      !content.hasChildNodes() && !post.reactions?.length && !post.requestedAck;
+      !content.hasChildNodes() && !post.cards?.length && !post.reactions?.length && !post.requestedAck;
     if (pictureOnly) bubble.classList.add("picture-only");
     if (!post.own && !pictureOnly) {
       const author = button(post.author, "author", () => this.actions.profile(post.avatar));
@@ -225,6 +242,8 @@ export class Timeline {
       bubble.append(author);
     }
     if (content.hasChildNodes()) bubble.append(content);
+    for (const card of post.cards || []) bubble.append(this.card(card, post.emojis));
+    if (post.callInProgress) bubble.append(button("Открыть звонок", "file-chip", this.actions.call, "phone"));
     if (post.files?.length) {
       const files = element("div", "post-files");
       for (const [index, file] of post.files.entries()) {
@@ -239,7 +258,7 @@ export class Timeline {
     if (this.actions.thread || post.own) {
       const operations = element("div", "post-actions");
       if (this.actions.thread) operations.append(button(post.replies ? "Ответы · " + post.replies : "Ответить в ветке",
-        "", () => this.actions.thread(post.id), "reply", !post.replies));
+        "", () => this.actions.thread(post.rootID || post.id), "reply", !post.replies));
       if (post.own) {
         operations.append(button("Изменить сообщение", "", () => this.actions.edit(post), "edit", true));
         operations.append(button("Удалить сообщение", "", () => this.actions.remove(post), "trash", true));
